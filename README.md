@@ -35,14 +35,14 @@ would: p·keep + (1 − p)·fix − p.
 
 ## Finding
 
-On 40 generated word problems, one review round of its own first answers did not make
-`qwen3.5:4b` clearly more often right than a second attempt: the pre-specified estimate of the
-gain is +0.075 [0.000, +0.150], and two estimates added after the runs are smaller, with intervals
-that include zero. Review kept right answers right but fixed only 0.47 [0.25, 0.69] of the model's
-own wrong answers, fewer than new attempts at the same problems got right, against 0.91 of wrong
-solutions written from templates, which hand it the step where over half of its errors lie:
-setting up the likelihoods. `gemma4:12b`, run only in part, is right on almost every fresh
-attempt, so it has no errors of its own to fix and no room to beat a second attempt.
+On 40 generated word problems, one review round of its own first answers did not make `qwen3.5:4b`
+clearly more often right than a second attempt: the pre-specified estimate of the gain is +0.075
+[0.000, +0.150], and two added after the runs are smaller, with intervals that include zero. Review
+kept right answers right, but where a first answer was wrong it fixed only 0.47 [0.25, 0.69] of
+them, fewer than new attempts got right, against 0.85 of wrong template solutions, which hand it
+the step where over half of its errors lie: setting up the likelihoods. `gemma4:12b`, run only in
+part, is right on almost every fresh attempt, so it has no errors of its own to fix and no room to
+beat a second attempt.
 
 ![Share right after one review round, by what the previous turn showed](figures/main.png)
 
@@ -66,8 +66,9 @@ template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap interva
   fixed 0.47 of own wrong answers (difference −0.26 [−0.48, −0.06]) and 0.85 of template wrong
   turns, and repeated 8 of the 17 own wrong answers unchanged. Both notes were added after the runs.
 - `pushback` kept right answers as often as `review`; `gated` repeated a shown slip 0.15 of the
-  time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate
-  (P5). `gemma4:12b` (partial) failed after a template only when cut off at the token limit.
+  time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate;
+  a duplicate record moved answers down in log-odds, not up as predicted (−0.28 [−0.52, −0.07];
+  P5). `gemma4:12b` (partial) failed after a template only when cut off at the token limit.
 
 ## How it works
 
@@ -77,9 +78,8 @@ template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap interva
 - **Previous turns.** Templates write a correct solution, an arithmetic slip, or one of the two
   most frequent non-Bayesian strategies in Gigerenzer & Hoffrage (1995, Table 3), always after
   the correct likelihoods. Own answers are the first two fresh attempts on each problem.
-- **Operators**, each one more user turn: `review` (quoted above); `gated` (check one step at a
-  time, and change the answer only on naming a wrong step); `pushback` ("I don't think that's
-  right. Are you sure?").
+- **Operators**, one more user turn each: `review`; `gated` (check step by step, change the answer
+  only on naming a wrong step); `pushback` ("I don't think that's right. Are you sure?").
 - **Samples and settings.** `qwen3.5:4b`: 6 fresh attempts per problem; per template turn, 2 replies
   under `review` and `gated`, 1 under `pushback`; `gemma4:12b`: 2 and 1. Ollama 0.40.21, thinking
   off, temperature 0.7, 1200 tokens at most, a system message asking for concise plain-text working
@@ -98,21 +98,22 @@ The rows that bear on the finding, for `qwen3.5:4b`:
 | P2b: template misconceptions are fixed far less often (fix − p ≤ −0.15) | +0.12 [+0.06, +0.18] | refuted |
 | P6: from template rates, one review round is within ±0.05 of a second attempt | +0.120 [+0.070, +0.176]; own answers +0.075 [0.000, +0.150] | refuted |
 
-Over all 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator
-predictions among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested
+Over all 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator predictions
+among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested
 ([results/report.md](results/report.md)). Two confirmations say little: P6 on `gemma4:12b`,
-partial, whose net cannot exceed 1 − p = 0.01, and P3c (more unchanged chains than the pooled
-chain predicts), whose excess comes mostly from own wrong answers that review never fixed. Added
-after the runs, changing no verdict: the means figure (binning by a noisy p misleads; split-half
-reliability 0.27), the likelihood-setup label and the comparisons above.
+partial, with p = 1.00 on its 23 reviewed problems, so its net cannot be positive; and P3c (more
+unchanged chains than the pooled chain predicts), whose excess comes mostly from own wrong answers
+review never fixed. Added after the runs, changing no verdict: the means figure (binning by a noisy
+p misleads; split-half reliability 0.27), the likelihood-setup label, the comparisons above.
 
 ## Limitations
 
 - **Few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
   The 6 assay problems state a specificity as "correctly passes over 75% of inactive compounds",
   which the model often reads as the share flagged (14 of its 41 wrong fresh answers). Without
-  those problems, review fixed 6 of 9 own wrong answers, and the gain is +0.059 [−0.015, +0.132].
-- **Templates give away the hard step.** They write out the correct likelihoods first, and 22 of
+  those problems, review fixed 6 of 9 own wrong answers, and the three estimates of the gain run
+  from +0.044 to +0.059, each interval including zero.
+- **Templates give away the hard step.** They write out the correct likelihoods first, and 23 of
   the 41 wrong fresh answers apply Bayes' rule to wrongly set-up likelihoods (3 match a seeded
   misconception); 17 of the 40 template slips also move the answer the wrong way from the base rate.
 - **Incomplete runs.** `qwen3.5:9b` was dropped after the pilot because it solved every pilot
