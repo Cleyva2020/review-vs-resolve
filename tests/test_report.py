@@ -47,6 +47,8 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
     w = sim["chains"]["review"]["wrong_start_items"]
     assert w["n"] == len(wrong) > 0
     assert abs(w["p_later"][0] - np.mean(later)) < 1e-3
+    own = sim["chains"]["review"]
+    assert sum(own["own_wrong_round1"].values()) == own["own_starts"][1]
 
 
 def test_spread_test_needs_two_samples_per_item():

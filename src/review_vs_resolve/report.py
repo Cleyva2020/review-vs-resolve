@@ -271,7 +271,31 @@ def summarize_chains(
         ),
         "accuracy": [ci(data.observed[:, r]) for r in range(rounds + 1)],
         "wrong_start_items": wrong_start_items(trials, ids, model, op, data, arrays, states),
+        "own_wrong_round1": own_wrong_outcomes(trials, model, op),
     }
+
+
+def own_wrong_outcomes(trials: list[stats.Trial], model: str, op: str) -> dict[str, int]:
+    """What one round did to the model's own wrong first answers: fixed, repeated (within the
+    scoring tolerance), changed to another wrong answer, or no answer. Descriptive, added after
+    the runs, to set beside the repeat rates of template wrong turns."""
+    start = {(t.item, t.sample): t for t in trials if t.model == model and t.phase == "fresh"}
+    counts = {"fixed": 0, "repeated": 0, "other_wrong": 0, "no_answer": 0}
+    for t in trials:
+        if (t.model, t.phase, t.op, t.round) != (model, "chain", op, 1):
+            continue
+        first = start[(t.item, t.sample)]
+        if first.outcome == "right":
+            continue
+        if t.outcome == "right":
+            counts["fixed"] += 1
+        elif t.value is None:
+            counts["no_answer"] += 1
+        elif first.value is not None and abs(t.value - first.value) <= TOLERANCE_PP:
+            counts["repeated"] += 1
+        else:
+            counts["other_wrong"] += 1
+    return counts
 
 
 def wrong_start_items(trials, ids, model, op, data, arrays, states) -> dict:
@@ -571,6 +595,13 @@ def tables(summary: dict) -> str:
                 f"and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, against "
                 f"{fmt(c['own_fix'])} for the model's own wrong answers. Descriptive, added after "
                 "the runs."
+            )
+            o = c["own_wrong_round1"]
+            lines.append(
+                f"\n{m}, {op}: of its {sum(o.values())} wrong first answers, one round fixed "
+                f"{o['fixed']}, repeated {o['repeated']} unchanged (within the scoring tolerance), "
+                f"changed {o['other_wrong']} to another wrong answer, and gave no answer on "
+                f"{o['no_answer']}. Descriptive, added after the runs."
             )
     lines += [
         "",
