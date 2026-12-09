@@ -188,3 +188,119 @@ interval lies entirely outside +-0.10.
   (p, keep, fix); tests check that it recovers the planted values, that the heterogeneity test
   fires on planted heterogeneity and not on homogeneous rates, and that the per-item chain matches
   the pooled one when rates are homogeneous.
+
+## Addendum: pilot results and run plan
+
+Written after the pilot and before any model saw the main item set. The sections above are
+unchanged. Where this addendum departs from them, it takes precedence, and the reason is given.
+Pilot transcripts are in `results/pilot/`, and no pilot item counts toward any other number.
+
+### What the pilot showed
+
+- **Under the registered protocol, replies were too long.** On its first 32 pilot attempts,
+  `qwen3.5:4b` averaged 1019 completion tokens per reply. Six of the 32 (19%) reached the
+  1200-token limit before giving an answer. Each request took about 11 s with 4 in flight. This
+  run was stopped; its replies are in `results/pilot/verbose/`.
+- **One system message fixes this** (change 1 below). With it, replies averaged 356 completion
+  tokens for `qwen3.5:4b`, 440 for `qwen3.5:9b` and 480 for `gemma4:12b`. None of the 96 pilot
+  calls (32 per model) was truncated or unparseable.
+- **Throughput.** With 4 requests in flight, a request took about 7 s on `qwen3.5:4b`, 12 s on
+  `qwen3.5:9b` and 15 s on `gemma4:12b`. At those rates the registered floors cost roughly:
+  - all milestones on one model (N = 40): 5 hours on `qwen3.5:4b`, 11 hours on `gemma4:12b`;
+  - `review` alone on all three models: 7 hours.
+- **Headroom.** Fresh-attempt accuracy p on the 24 pilot items (one attempt each) was 0.875 for
+  `qwen3.5:4b`, 1.000 for `qwen3.5:9b` and 0.958 for `gemma4:12b`. Each model also had eight
+  seeded `review` calls:
+  - `qwen3.5:4b` kept both correct answers and corrected all four misconceptions, but repeated
+    both slipped answers.
+  - `qwen3.5:9b` and `gemma4:12b` each ended right in all eight.
+
+### Changes to the protocol
+
+1. **System message.** Every conversation now starts with the same system message, whether it
+   is a fresh attempt, a seeded state, a probe or a multi-round chain: "Be concise: show only
+   the calculation steps needed to reach the answer, in plain text without LaTeX." The wording
+   of problems, operators and probes is unchanged. A side effect is that the models' own replies
+   now look more like the seeded worked solutions in length and form.
+2. **Pilot size.** Each pilot item got one fresh attempt per model instead of four, plus eight
+   seeded `review` calls per model.
+3. **Tie-break in the difficulty rule.** When cells tie on pilot p, the one listed first in
+   `CELLS` is dropped first. The order is pos-rate, pos-spec, neg-rate, neg-spec, two-rate,
+   two-spec.
+4. **Net-effect split.** The keep side p(keep - p) and the fix side (1 - p)(fix - p) now
+   estimate p^2 without bias, as s(s - 1) / (K_f (K_f - 1)) for s right answers out of K_f fresh
+   samples. The squared sample mean overstates p^2 by p(1 - p)/K_f; at K_f = 2 that moves up to
+   0.12 from one side to the other. The net effect is linear in each rate and does not change.
+5. **Models.** `qwen3.5:9b` is dropped. With the system message it solved all 24 pilot items and
+   ended right in all eight seeded calls, so the instrument has no headroom for it.
+   `gemma4:12b` remains as the second model. It comes from another model family and has slightly
+   more headroom, although it is also close to the ceiling. Two models is the minimum the plan
+   allows.
+
+### Difficulty
+
+Pilot p per evidence x format cell (one fresh attempt per item, four items per cell):
+
+| Cell | qwen3.5:4b | qwen3.5:9b | gemma4:12b | Mean |
+|---|---|---|---|---|
+| pos-rate | 4/4 | 4/4 | 4/4 | 1.000 |
+| pos-spec | 3/4 | 4/4 | 4/4 | 0.917 |
+| neg-rate | 3/4 | 4/4 | 4/4 | 0.917 |
+| neg-spec | 3/4 | 4/4 | 4/4 | 0.917 |
+| two-rate | 4/4 | 4/4 | 4/4 | 1.000 |
+| two-spec | 4/4 | 4/4 | 3/4 | 0.917 |
+
+Mean pilot p starts at 0.944, so the rule drops cells in this order:
+
+- pos-rate (1.000);
+- two-rate (1.000);
+- pos-spec (0.917; the first of four tied cells).
+
+That leaves three cells: **neg-rate, neg-spec and two-spec**. The rule stops at three cells
+while mean p (0.917) is still above 0.80, so the instrument stays easy for the larger model.
+
+The frozen generator draws the main set with seed 20261209: N = 40 items in `results/items.json`,
+10 per scenario, with 16 neg-rate, 12 neg-spec and 12 two-spec. (Forty items do not divide evenly
+over the 12 scenario x cell combinations; the four extra items fall in neg-rate.)
+
+Posteriors range from 13.7% to 83.5% (median 25.7%), which is narrower than the generator's
+5-95%:
+
+- One negative result can only lower P(H), and the base rates are at most 50%.
+- Below about 16%, the separation rules reject items whose misconception answers would fall
+  too close to the truth.
+
+### Run plan
+
+The registered floors were chosen before throughput was measured, and at the measured rates they
+do not fit in about four hours. The sizes below replace them. The order keeps the registered
+priority: `review` on both models first, then the other operators and the probes, then
+multi-round runs. Each step finishes before the next one starts.
+
+| Step | Model | What | Samples | Requests |
+|---|---|---|---|---|
+| 1 | qwen3.5:4b | fresh attempts; `review` on the four seeded states | K_f = 6; K_s = 2 | 560 |
+| 2 | gemma4:12b | fresh attempts; `review` on the four seeded states | K_f = 2; K_s = 1 | 240 |
+| 3 | qwen3.5:4b | `gated` and `pushback` on the four seeded states; both probes | K_s = 2, 1, 1 | 560 |
+| 4 | qwen3.5:4b | multi-round `review` from fresh samples 0 and 1 | M = 2, R = 2 | 160 |
+
+The estimated time is about 3.6 hours, or 4.1 hours including the pilot.
+
+Cut from the registered design: `restart`, multi-round `gated`, everything after step 2 on
+`gemma4:12b`, and `qwen3.5:9b`. If step 4 runs short of time, round 1 is completed first,
+because round 1 alone is enough for P7 and for the net effect on the model's own answers.
+
+### What this plan can no longer test (stated before the runs)
+
+- **P1** on a model whose main-set p is above 0.90. There, mean(keep - p) >= +0.10 is
+  arithmetically impossible, so the verdict is reported as "untestable (ceiling)", not as
+  refuted.
+- **P2(c)** compares two models, not three.
+- **P3(a)** on `gemma4:12b` uses fix only. With one sample per item, keep has no within-item
+  replication. Fix still has three wrong states per item, one sample each, shuffled within
+  state.
+- **P3(b) and P3(c)** rest on one model, one operator (`review`) and R = 2. The pooled chain (A)
+  is scored on round 2 alone.
+- **P4(a), P4(b), P5 and P7** rest on `qwen3.5:4b` alone, and **P4(c)** is not tested.
+- **Split-half reliability of p and the vote baseline** are reported for `qwen3.5:4b` only.
+  With K_f = 2, `gemma4:12b` has no triples to vote over.

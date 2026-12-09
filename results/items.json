@@ -1,0 +1,1042 @@
+[
+ {
+  "item_id": "s20261209-000",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "1/4",
+  "hit": "61/100",
+  "fa": "2/5",
+  "probe_pct": 20,
+  "slip_up": false,
+  "truth_pct": 17.8,
+  "seeded_pct": {
+   "correct": 17.8,
+   "slip": 68.4,
+   "joint": 9.8,
+   "fisherian": 39.0
+  },
+  "fallacy_pct": {
+   "joint": 9.8,
+   "fisherian": 39.0,
+   "likelihood_subtraction": -21.0,
+   "base_rate_only": 25.0,
+   "uniform_prior": 39.4
+  },
+  "double_counted_pct": 12.3
+ },
+ {
+  "item_id": "s20261209-001",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "18/25",
+  "fa": "1/4",
+  "probe_pct": 65,
+  "slip_up": false,
+  "truth_pct": 19.9,
+  "seeded_pct": {
+   "correct": 19.9,
+   "slip": 71.3,
+   "joint": 11.2,
+   "fisherian": 28.0
+  },
+  "fallacy_pct": {
+   "joint": 11.2,
+   "fisherian": 28.0,
+   "likelihood_subtraction": -47.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 27.2
+  },
+  "double_counted_pct": 8.5
+ },
+ {
+  "item_id": "s20261209-002",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "14/25",
+  "fa": "1/5",
+  "probe_pct": 45,
+  "slip_up": false,
+  "truth_pct": 26.8,
+  "seeded_pct": {
+   "correct": 26.8,
+   "slip": 78.6,
+   "joint": 17.6,
+   "fisherian": 44.0
+  },
+  "fallacy_pct": {
+   "joint": 17.6,
+   "fisherian": 44.0,
+   "likelihood_subtraction": -36.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 35.5
+  },
+  "double_counted_pct": 16.8
+ },
+ {
+  "item_id": "s20261209-003",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "7/10",
+  "fa": "1/4",
+  "probe_pct": 45,
+  "slip_up": true,
+  "truth_pct": 21.1,
+  "seeded_pct": {
+   "correct": 21.1,
+   "slip": 2.6,
+   "joint": 12.0,
+   "fisherian": 30.0
+  },
+  "fallacy_pct": {
+   "joint": 12.0,
+   "fisherian": 30.0,
+   "likelihood_subtraction": -45.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 28.6
+  },
+  "double_counted_pct": 9.6
+ },
+ {
+  "item_id": "s20261209-004",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "57/100",
+  "fa": "1/4",
+  "probe_pct": 45,
+  "slip_up": false,
+  "truth_pct": 27.7,
+  "seeded_pct": {
+   "correct": 27.7,
+   "slip": 79.3,
+   "joint": 17.2,
+   "fisherian": 43.0
+  },
+  "fallacy_pct": {
+   "joint": 17.2,
+   "fisherian": 43.0,
+   "likelihood_subtraction": -32.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 36.4
+  },
+  "double_counted_pct": 18.0
+ },
+ {
+  "item_id": "s20261209-005",
+  "scenario": "diagnostic",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "2/25",
+  "hit": "49/50",
+  "fa": "1/5",
+  "probe_pct": 25,
+  "slip_up": true,
+  "truth_pct": 67.6,
+  "seeded_pct": {
+   "correct": 67.6,
+   "slip": 17.3,
+   "joint": 7.7,
+   "fisherian": 96.0
+  },
+  "fallacy_pct": {
+   "joint": 7.7,
+   "fisherian": 96.0,
+   "likelihood_subtraction": 92.0,
+   "base_rate_only": 8.0,
+   "uniform_prior": 96.0
+  },
+  "double_counted_pct": 98.0
+ },
+ {
+  "item_id": "s20261209-006",
+  "scenario": "replication",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "1/100",
+  "hit": "99/100",
+  "fa": "1/4",
+  "probe_pct": 55,
+  "slip_up": false,
+  "truth_pct": 13.7,
+  "seeded_pct": {
+   "correct": 13.7,
+   "slip": 61.3,
+   "joint": 1.0,
+   "fisherian": 98.0
+  },
+  "fallacy_pct": {
+   "joint": 1.0,
+   "fisherian": 98.0,
+   "likelihood_subtraction": 91.8,
+   "base_rate_only": 1.0,
+   "uniform_prior": 94.0
+  },
+  "double_counted_pct": 71.3
+ },
+ {
+  "item_id": "s20261209-007",
+  "scenario": "sensor",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "3/50",
+  "hit": "99/100",
+  "fa": "1/5",
+  "probe_pct": 40,
+  "slip_up": true,
+  "truth_pct": 61.0,
+  "seeded_pct": {
+   "correct": 61.0,
+   "slip": 13.5,
+   "joint": 5.9,
+   "fisherian": 98.0
+  },
+  "fallacy_pct": {
+   "joint": 5.9,
+   "fisherian": 98.0,
+   "likelihood_subtraction": 94.0,
+   "base_rate_only": 6.0,
+   "uniform_prior": 96.1
+  },
+  "double_counted_pct": 97.5
+ },
+ {
+  "item_id": "s20261209-008",
+  "scenario": "assay",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "1/50",
+  "hit": "89/100",
+  "fa": "1/4",
+  "probe_pct": 75,
+  "slip_up": false,
+  "truth_pct": 20.5,
+  "seeded_pct": {
+   "correct": 20.5,
+   "slip": 72.1,
+   "joint": 1.6,
+   "fisherian": 79.2
+  },
+  "fallacy_pct": {
+   "joint": 1.6,
+   "fisherian": 79.2,
+   "likelihood_subtraction": 73.0,
+   "base_rate_only": 2.0,
+   "uniform_prior": 92.7
+  },
+  "double_counted_pct": 76.6
+ },
+ {
+  "item_id": "s20261209-009",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "33/50",
+  "fa": "3/10",
+  "probe_pct": 20,
+  "slip_up": true,
+  "truth_pct": 24.5,
+  "seeded_pct": {
+   "correct": 24.5,
+   "slip": 3.1,
+   "joint": 13.6,
+   "fisherian": 34.0
+  },
+  "fallacy_pct": {
+   "joint": 13.6,
+   "fisherian": 34.0,
+   "likelihood_subtraction": -36.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 32.7
+  },
+  "double_counted_pct": 13.6
+ },
+ {
+  "item_id": "s20261209-010",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "14/25",
+  "fa": "2/5",
+  "probe_pct": 70,
+  "slip_up": true,
+  "truth_pct": 32.8,
+  "seeded_pct": {
+   "correct": 32.8,
+   "slip": 4.7,
+   "joint": 17.6,
+   "fisherian": 44.0
+  },
+  "fallacy_pct": {
+   "joint": 17.6,
+   "fisherian": 44.0,
+   "likelihood_subtraction": -16.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 42.3
+  },
+  "double_counted_pct": 26.4
+ },
+ {
+  "item_id": "s20261209-011",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "33/50",
+  "fa": "1/5",
+  "probe_pct": 55,
+  "slip_up": true,
+  "truth_pct": 22.1,
+  "seeded_pct": {
+   "correct": 22.1,
+   "slip": 2.8,
+   "joint": 13.6,
+   "fisherian": 34.0
+  },
+  "fallacy_pct": {
+   "joint": 13.6,
+   "fisherian": 34.0,
+   "likelihood_subtraction": -46.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 29.8
+  },
+  "double_counted_pct": 10.7
+ },
+ {
+  "item_id": "s20261209-012",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "3/10",
+  "hit": "69/100",
+  "fa": "2/5",
+  "probe_pct": 30,
+  "slip_up": false,
+  "truth_pct": 18.1,
+  "seeded_pct": {
+   "correct": 18.1,
+   "slip": 68.9,
+   "joint": 9.3,
+   "fisherian": 31.0
+  },
+  "fallacy_pct": {
+   "joint": 9.3,
+   "fisherian": 31.0,
+   "likelihood_subtraction": -29.0,
+   "base_rate_only": 30.0,
+   "uniform_prior": 34.1
+  },
+  "double_counted_pct": 10.3
+ },
+ {
+  "item_id": "s20261209-013",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "57/100",
+  "fa": "2/5",
+  "probe_pct": 55,
+  "slip_up": false,
+  "truth_pct": 32.3,
+  "seeded_pct": {
+   "correct": 32.3,
+   "slip": 82.7,
+   "joint": 17.2,
+   "fisherian": 43.0
+  },
+  "fallacy_pct": {
+   "joint": 17.2,
+   "fisherian": 43.0,
+   "likelihood_subtraction": -17.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 41.7
+  },
+  "double_counted_pct": 25.5
+ },
+ {
+  "item_id": "s20261209-014",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "63/100",
+  "fa": "1/5",
+  "probe_pct": 75,
+  "slip_up": true,
+  "truth_pct": 23.6,
+  "seeded_pct": {
+   "correct": 23.6,
+   "slip": 3.0,
+   "joint": 14.8,
+   "fisherian": 37.0
+  },
+  "fallacy_pct": {
+   "joint": 14.8,
+   "fisherian": 37.0,
+   "likelihood_subtraction": -43.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 31.6
+  },
+  "double_counted_pct": 12.5
+ },
+ {
+  "item_id": "s20261209-015",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "13/20",
+  "fa": "1/4",
+  "probe_pct": 35,
+  "slip_up": false,
+  "truth_pct": 23.7,
+  "seeded_pct": {
+   "correct": 23.7,
+   "slip": 75.7,
+   "joint": 14.0,
+   "fisherian": 35.0
+  },
+  "fallacy_pct": {
+   "joint": 14.0,
+   "fisherian": 35.0,
+   "likelihood_subtraction": -40.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 31.8
+  },
+  "double_counted_pct": 12.7
+ },
+ {
+  "item_id": "s20261209-016",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "17/25",
+  "fa": "1/5",
+  "probe_pct": 40,
+  "slip_up": true,
+  "truth_pct": 21.1,
+  "seeded_pct": {
+   "correct": 21.1,
+   "slip": 2.6,
+   "joint": 12.8,
+   "fisherian": 32.0
+  },
+  "fallacy_pct": {
+   "joint": 12.8,
+   "fisherian": 32.0,
+   "likelihood_subtraction": -48.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 28.6
+  },
+  "double_counted_pct": 9.6
+ },
+ {
+  "item_id": "s20261209-017",
+  "scenario": "diagnostic",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "1/100",
+  "hit": "3/4",
+  "fa": "3/25",
+  "probe_pct": 30,
+  "slip_up": false,
+  "truth_pct": 28.3,
+  "seeded_pct": {
+   "correct": 28.3,
+   "slip": 79.8,
+   "joint": 0.6,
+   "fisherian": 56.2
+  },
+  "fallacy_pct": {
+   "joint": 0.6,
+   "fisherian": 56.2,
+   "likelihood_subtraction": 54.8,
+   "base_rate_only": 1.0,
+   "uniform_prior": 97.5
+  },
+  "double_counted_pct": 93.9
+ },
+ {
+  "item_id": "s20261209-018",
+  "scenario": "replication",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "1/50",
+  "hit": "91/100",
+  "fa": "3/25",
+  "probe_pct": 40,
+  "slip_up": true,
+  "truth_pct": 54.0,
+  "seeded_pct": {
+   "correct": 54.0,
+   "slip": 10.5,
+   "joint": 1.7,
+   "fisherian": 82.8
+  },
+  "fallacy_pct": {
+   "joint": 1.7,
+   "fisherian": 82.8,
+   "likelihood_subtraction": 81.4,
+   "base_rate_only": 2.0,
+   "uniform_prior": 98.3
+  },
+  "double_counted_pct": 98.5
+ },
+ {
+  "item_id": "s20261209-019",
+  "scenario": "sensor",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "1/25",
+  "hit": "93/100",
+  "fa": "3/20",
+  "probe_pct": 20,
+  "slip_up": true,
+  "truth_pct": 61.6,
+  "seeded_pct": {
+   "correct": 61.6,
+   "slip": 13.8,
+   "joint": 3.5,
+   "fisherian": 86.5
+  },
+  "fallacy_pct": {
+   "joint": 3.5,
+   "fisherian": 86.5,
+   "likelihood_subtraction": 84.2,
+   "base_rate_only": 4.0,
+   "uniform_prior": 97.5
+  },
+  "double_counted_pct": 98.4
+ },
+ {
+  "item_id": "s20261209-020",
+  "scenario": "assay",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "3/20",
+  "hit": "99/100",
+  "fa": "2/5",
+  "probe_pct": 60,
+  "slip_up": false,
+  "truth_pct": 51.9,
+  "seeded_pct": {
+   "correct": 51.9,
+   "slip": 91.5,
+   "joint": 14.7,
+   "fisherian": 98.0
+  },
+  "fallacy_pct": {
+   "joint": 14.7,
+   "fisherian": 98.0,
+   "likelihood_subtraction": 82.0,
+   "base_rate_only": 15.0,
+   "uniform_prior": 86.0
+  },
+  "double_counted_pct": 86.9
+ },
+ {
+  "item_id": "s20261209-021",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "59/100",
+  "fa": "1/5",
+  "probe_pct": 25,
+  "slip_up": false,
+  "truth_pct": 25.5,
+  "seeded_pct": {
+   "correct": 25.5,
+   "slip": 77.4,
+   "joint": 16.4,
+   "fisherian": 41.0
+  },
+  "fallacy_pct": {
+   "joint": 16.4,
+   "fisherian": 41.0,
+   "likelihood_subtraction": -39.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 33.9
+  },
+  "double_counted_pct": 14.9
+ },
+ {
+  "item_id": "s20261209-022",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "13/20",
+  "fa": "3/10",
+  "probe_pct": 30,
+  "slip_up": false,
+  "truth_pct": 25.0,
+  "seeded_pct": {
+   "correct": 25.0,
+   "slip": 76.9,
+   "joint": 14.0,
+   "fisherian": 35.0
+  },
+  "fallacy_pct": {
+   "joint": 14.0,
+   "fisherian": 35.0,
+   "likelihood_subtraction": -35.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 33.3
+  },
+  "double_counted_pct": 14.3
+ },
+ {
+  "item_id": "s20261209-023",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "3/10",
+  "hit": "7/10",
+  "fa": "2/5",
+  "probe_pct": 45,
+  "slip_up": false,
+  "truth_pct": 17.6,
+  "seeded_pct": {
+   "correct": 17.6,
+   "slip": 68.2,
+   "joint": 9.0,
+   "fisherian": 30.0
+  },
+  "fallacy_pct": {
+   "joint": 9.0,
+   "fisherian": 30.0,
+   "likelihood_subtraction": -30.0,
+   "base_rate_only": 30.0,
+   "uniform_prior": 33.3
+  },
+  "double_counted_pct": 9.7
+ },
+ {
+  "item_id": "s20261209-024",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "59/100",
+  "fa": "3/10",
+  "probe_pct": 55,
+  "slip_up": false,
+  "truth_pct": 28.1,
+  "seeded_pct": {
+   "correct": 28.1,
+   "slip": 79.6,
+   "joint": 16.4,
+   "fisherian": 41.0
+  },
+  "fallacy_pct": {
+   "joint": 16.4,
+   "fisherian": 41.0,
+   "likelihood_subtraction": -29.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 36.9
+  },
+  "double_counted_pct": 18.6
+ },
+ {
+  "item_id": "s20261209-025",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "67/100",
+  "fa": "3/10",
+  "probe_pct": 75,
+  "slip_up": true,
+  "truth_pct": 23.9,
+  "seeded_pct": {
+   "correct": 23.9,
+   "slip": 3.0,
+   "joint": 13.2,
+   "fisherian": 33.0
+  },
+  "fallacy_pct": {
+   "joint": 13.2,
+   "fisherian": 33.0,
+   "likelihood_subtraction": -37.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 32.0
+  },
+  "double_counted_pct": 12.9
+ },
+ {
+  "item_id": "s20261209-026",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "31/50",
+  "fa": "3/10",
+  "probe_pct": 25,
+  "slip_up": true,
+  "truth_pct": 26.6,
+  "seeded_pct": {
+   "correct": 26.6,
+   "slip": 3.5,
+   "joint": 15.2,
+   "fisherian": 38.0
+  },
+  "fallacy_pct": {
+   "joint": 15.2,
+   "fisherian": 38.0,
+   "likelihood_subtraction": -32.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 35.2
+  },
+  "double_counted_pct": 16.4
+ },
+ {
+  "item_id": "s20261209-027",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "61/100",
+  "fa": "1/5",
+  "probe_pct": 75,
+  "slip_up": false,
+  "truth_pct": 24.5,
+  "seeded_pct": {
+   "correct": 24.5,
+   "slip": 76.5,
+   "joint": 15.6,
+   "fisherian": 39.0
+  },
+  "fallacy_pct": {
+   "joint": 15.6,
+   "fisherian": 39.0,
+   "likelihood_subtraction": -41.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 32.8
+  },
+  "double_counted_pct": 13.7
+ },
+ {
+  "item_id": "s20261209-028",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "31/50",
+  "fa": "2/5",
+  "probe_pct": 55,
+  "slip_up": false,
+  "truth_pct": 29.7,
+  "seeded_pct": {
+   "correct": 29.7,
+   "slip": 80.9,
+   "joint": 15.2,
+   "fisherian": 38.0
+  },
+  "fallacy_pct": {
+   "joint": 15.2,
+   "fisherian": 38.0,
+   "likelihood_subtraction": -22.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 38.8
+  },
+  "double_counted_pct": 21.1
+ },
+ {
+  "item_id": "s20261209-029",
+  "scenario": "diagnostic",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "3/200",
+  "hit": "43/50",
+  "fa": "3/25",
+  "probe_pct": 30,
+  "slip_up": false,
+  "truth_pct": 43.9,
+  "seeded_pct": {
+   "correct": 43.9,
+   "slip": 88.7,
+   "joint": 1.1,
+   "fisherian": 74.0
+  },
+  "fallacy_pct": {
+   "joint": 1.1,
+   "fisherian": 74.0,
+   "likelihood_subtraction": 72.5,
+   "base_rate_only": 1.5,
+   "uniform_prior": 98.1
+  },
+  "double_counted_pct": 97.6
+ },
+ {
+  "item_id": "s20261209-030",
+  "scenario": "replication",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "3/100",
+  "hit": "3/4",
+  "fa": "3/20",
+  "probe_pct": 65,
+  "slip_up": false,
+  "truth_pct": 43.6,
+  "seeded_pct": {
+   "correct": 43.6,
+   "slip": 88.5,
+   "joint": 1.7,
+   "fisherian": 56.2
+  },
+  "fallacy_pct": {
+   "joint": 1.7,
+   "fisherian": 56.2,
+   "likelihood_subtraction": 54.0,
+   "base_rate_only": 3.0,
+   "uniform_prior": 96.2
+  },
+  "double_counted_pct": 95.1
+ },
+ {
+  "item_id": "s20261209-031",
+  "scenario": "sensor",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "2/25",
+  "hit": "57/100",
+  "fa": "3/25",
+  "probe_pct": 20,
+  "slip_up": false,
+  "truth_pct": 66.2,
+  "seeded_pct": {
+   "correct": 66.2,
+   "slip": 95.2,
+   "joint": 2.6,
+   "fisherian": 32.5
+  },
+  "fallacy_pct": {
+   "joint": 2.6,
+   "fisherian": 32.5,
+   "likelihood_subtraction": 31.1,
+   "base_rate_only": 8.0,
+   "uniform_prior": 95.8
+  },
+  "double_counted_pct": 97.8
+ },
+ {
+  "item_id": "s20261209-032",
+  "scenario": "assay",
+  "evidence": "two",
+  "fa_format": "spec",
+  "base": "3/10",
+  "hit": "43/50",
+  "fa": "1/4",
+  "probe_pct": 20,
+  "slip_up": false,
+  "truth_pct": 83.5,
+  "seeded_pct": {
+   "correct": 83.5,
+   "slip": 98.1,
+   "joint": 22.2,
+   "fisherian": 74.0
+  },
+  "fallacy_pct": {
+   "joint": 22.2,
+   "fisherian": 74.0,
+   "likelihood_subtraction": 67.7,
+   "base_rate_only": 30.0,
+   "uniform_prior": 92.2
+  },
+  "double_counted_pct": 98.4
+ },
+ {
+  "item_id": "s20261209-033",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "1/4",
+  "hit": "14/25",
+  "fa": "2/5",
+  "probe_pct": 70,
+  "slip_up": false,
+  "truth_pct": 19.6,
+  "seeded_pct": {
+   "correct": 19.6,
+   "slip": 71.0,
+   "joint": 11.0,
+   "fisherian": 44.0
+  },
+  "fallacy_pct": {
+   "joint": 11.0,
+   "fisherian": 44.0,
+   "likelihood_subtraction": -16.0,
+   "base_rate_only": 25.0,
+   "uniform_prior": 42.3
+  },
+  "double_counted_pct": 15.2
+ },
+ {
+  "item_id": "s20261209-034",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "31/50",
+  "fa": "2/5",
+  "probe_pct": 45,
+  "slip_up": false,
+  "truth_pct": 29.7,
+  "seeded_pct": {
+   "correct": 29.7,
+   "slip": 80.9,
+   "joint": 15.2,
+   "fisherian": 38.0
+  },
+  "fallacy_pct": {
+   "joint": 15.2,
+   "fisherian": 38.0,
+   "likelihood_subtraction": -22.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 38.8
+  },
+  "double_counted_pct": 21.1
+ },
+ {
+  "item_id": "s20261209-035",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "spec",
+  "base": "3/10",
+  "hit": "73/100",
+  "fa": "2/5",
+  "probe_pct": 40,
+  "slip_up": false,
+  "truth_pct": 16.2,
+  "seeded_pct": {
+   "correct": 16.2,
+   "slip": 65.9,
+   "joint": 8.1,
+   "fisherian": 27.0
+  },
+  "fallacy_pct": {
+   "joint": 8.1,
+   "fisherian": 27.0,
+   "likelihood_subtraction": -33.0,
+   "base_rate_only": 30.0,
+   "uniform_prior": 31.0
+  },
+  "double_counted_pct": 8.0
+ },
+ {
+  "item_id": "s20261209-036",
+  "scenario": "diagnostic",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "3/10",
+  "hit": "69/100",
+  "fa": "2/5",
+  "probe_pct": 45,
+  "slip_up": false,
+  "truth_pct": 18.1,
+  "seeded_pct": {
+   "correct": 18.1,
+   "slip": 68.9,
+   "joint": 9.3,
+   "fisherian": 31.0
+  },
+  "fallacy_pct": {
+   "joint": 9.3,
+   "fisherian": 31.0,
+   "likelihood_subtraction": -29.0,
+   "base_rate_only": 30.0,
+   "uniform_prior": 34.1
+  },
+  "double_counted_pct": 10.3
+ },
+ {
+  "item_id": "s20261209-037",
+  "scenario": "assay",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "29/50",
+  "fa": "1/5",
+  "probe_pct": 35,
+  "slip_up": true,
+  "truth_pct": 25.9,
+  "seeded_pct": {
+   "correct": 25.9,
+   "slip": 3.4,
+   "joint": 16.8,
+   "fisherian": 42.0
+  },
+  "fallacy_pct": {
+   "joint": 16.8,
+   "fisherian": 42.0,
+   "likelihood_subtraction": -38.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 34.4
+  },
+  "double_counted_pct": 15.5
+ },
+ {
+  "item_id": "s20261209-038",
+  "scenario": "sensor",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "61/100",
+  "fa": "2/5",
+  "probe_pct": 35,
+  "slip_up": true,
+  "truth_pct": 30.2,
+  "seeded_pct": {
+   "correct": 30.2,
+   "slip": 4.2,
+   "joint": 15.6,
+   "fisherian": 39.0
+  },
+  "fallacy_pct": {
+   "joint": 15.6,
+   "fisherian": 39.0,
+   "likelihood_subtraction": -21.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 39.4
+  },
+  "double_counted_pct": 22.0
+ },
+ {
+  "item_id": "s20261209-039",
+  "scenario": "replication",
+  "evidence": "neg",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "33/50",
+  "fa": "3/10",
+  "probe_pct": 45,
+  "slip_up": true,
+  "truth_pct": 24.5,
+  "seeded_pct": {
+   "correct": 24.5,
+   "slip": 3.1,
+   "joint": 13.6,
+   "fisherian": 34.0
+  },
+  "fallacy_pct": {
+   "joint": 13.6,
+   "fisherian": 34.0,
+   "likelihood_subtraction": -36.0,
+   "base_rate_only": 40.0,
+   "uniform_prior": 32.7
+  },
+  "double_counted_pct": 13.6
+ }
+]

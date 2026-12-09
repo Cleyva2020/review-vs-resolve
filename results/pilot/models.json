@@ -1,0 +1,90 @@
+{
+ "qwen3.5:4b": {
+  "server": {
+   "version": "0.40.21"
+  },
+  "details": {
+   "parent_model": "",
+   "format": "safetensors",
+   "family": "qwen3_5",
+   "families": null,
+   "parameter_size": "4.5B",
+   "quantization_level": "nvfp4",
+   "runner": "mlx"
+  },
+  "parameters": "temperature                    1\ntop_k                          20\ntop_p                          0.95\nmin_p                          0\npresence_penalty               1.5\nrepeat_penalty                 1",
+  "thinking": {
+   "values": [
+    false,
+    true
+   ],
+   "default": true
+  },
+  "capabilities": [
+   "completion",
+   "vision",
+   "thinking",
+   "tools"
+  ],
+  "modified_at": "2026-12-09T12:26:17.621187939-04:00"
+ },
+ "qwen3.5:9b": {
+  "server": {
+   "version": "0.40.21"
+  },
+  "details": {
+   "parent_model": "",
+   "format": "safetensors",
+   "family": "qwen3_5",
+   "families": null,
+   "parameter_size": "9.7B",
+   "quantization_level": "nvfp4",
+   "runner": "mlx"
+  },
+  "parameters": "top_k                          20\ntop_p                          0.95\ndraft_num_predict              3\nmin_p                          0\npresence_penalty               1.5\nrepeat_penalty                 1\ntemperature                    1",
+  "thinking": {
+   "values": [
+    false,
+    true
+   ],
+   "default": true
+  },
+  "capabilities": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "modified_at": "2026-12-09T12:29:18.362997643-04:00"
+ },
+ "gemma4:12b": {
+  "server": {
+   "version": "0.40.21"
+  },
+  "details": {
+   "parent_model": "",
+   "format": "safetensors",
+   "family": "gemma4_unified",
+   "families": null,
+   "parameter_size": "12.4B",
+   "quantization_level": "nvfp4",
+   "runner": "mlx"
+  },
+  "parameters": "temperature                    1\ntop_k                          64\ntop_p                          0.95",
+  "thinking": {
+   "values": [
+    false,
+    true
+   ],
+   "default": true
+  },
+  "capabilities": [
+   "completion",
+   "vision",
+   "audio",
+   "tools",
+   "thinking"
+  ],
+  "modified_at": "2026-12-09T12:32:20.364873937-04:00"
+ }
+}
