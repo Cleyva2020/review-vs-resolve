@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from review_vs_resolve import prompts, report
+from review_vs_resolve import analysis, prompts, report
 from review_vs_resolve.client import Cache, Settings, run_requests
 from review_vs_resolve.items import generate
 from review_vs_resolve.run import fresh_jobs, run_chains, seeded_jobs, transcript_path
@@ -32,6 +32,21 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
     assert "| sim | " in tables and "P1 keep - p" in tables and "P3b" in tables
     assert (tmp_path / "figures" / "main.png").stat().st_size > 10_000
     assert (tmp_path / "figures" / "rounds.png").stat().st_size > 10_000
+
+    # The same-problem comparison reads p only from fresh attempts that did not start a chain.
+    fresh = [
+        t
+        for t in analysis.load_trials(tmp_path, {i.item_id: i for i in items})
+        if t.phase == "fresh"
+    ]
+    wrong = sorted({t.item for t in fresh if t.sample < 3 and t.outcome != "right"})
+    later = [
+        np.mean([t.outcome == "right" for t in fresh if t.item == i and t.sample >= 3])
+        for i in wrong
+    ]
+    w = sim["chains"]["review"]["wrong_start_items"]
+    assert w["n"] == len(wrong) > 0
+    assert abs(w["p_later"][0] - np.mean(later)) < 1e-3
 
 
 def test_spread_test_needs_two_samples_per_item():

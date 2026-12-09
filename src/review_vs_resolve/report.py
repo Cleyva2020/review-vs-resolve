@@ -270,6 +270,22 @@ def summarize_chains(
             )
         ),
         "accuracy": [ci(data.observed[:, r]) for r in range(rounds + 1)],
+        "wrong_start_items": wrong_start_items(trials, ids, model, op, data, arrays, states),
+    }
+
+
+def wrong_start_items(trials, ids, model, op, data, arrays, states) -> dict:
+    """On items where a chain started from a wrong answer: how often fresh attempts not used as
+    first answers are right, and how often template wrong turns are fixed. Descriptive, added
+    after the runs, to compare the fix rate on the model's own answers with the same items."""
+    first_n = max(c for _, c in states) + 1
+    later = [t for t in trials if t.model == model and t.phase == "fresh" and t.sample >= first_n]
+    p_later = stats.per_item(later, ids, model=model, phase="fresh")
+    wrong = data.start_wrong > 0
+    return {
+        "n": int(wrong.sum()),
+        "p_later": ci(p_later[wrong]),
+        "seeded_fix": ci(arrays[op]["fix"][wrong]),
     }
 
 
@@ -545,6 +561,16 @@ def tables(summary: dict) -> str:
                 f"{fmt(c['own_fix'])} ({c['own_starts'][1]}) | "
                 f"{fmt(c['own_keep_minus_seeded_keep'])} | {kinds or 'none'} | "
                 f"{fmt(c['majority_of_three'])} | {fmt(last)} |"
+            )
+    for m, s in summary["models"].items():
+        for op, c in s["chains"].items():
+            w = c["wrong_start_items"]
+            lines.append(
+                f"\n{m}, {op}: on the {w['n']} problems where a first answer was wrong, fresh "
+                f"attempts not used as first answers were right {fmt(w['p_later'])} of the time, "
+                f"and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, against "
+                f"{fmt(c['own_fix'])} for the model's own wrong answers. Descriptive, added after "
+                "the runs."
             )
     lines += [
         "",
