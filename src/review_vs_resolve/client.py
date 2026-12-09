@@ -89,12 +89,14 @@ class Cache:
 
 
 def run_requests(
-    jobs: list[tuple[dict, dict]], complete: Completion, cache: Cache, workers: int = 4
+    jobs: list[tuple[dict, dict]], complete: Completion | None, cache: Cache, workers: int = 1
 ) -> list[dict | None]:
     """Run (body, meta) jobs, at most `workers` at a time; return records in job order.
 
-    Cached requests are not sent again. A request that fails three times is reported and left
-    out (None), so an interrupted or partly failed run resumes by simply running it again.
+    Cached requests are not sent again. Without a completion function nothing is sent: requests
+    missing from the cache are counted and come back as None. A request that fails three times
+    is reported and left out (None), so an interrupted or partly failed run resumes by simply
+    running it again.
     """
 
     def attempt(body: dict) -> tuple[dict, float]:
@@ -112,6 +114,9 @@ def run_requests(
     keys = [request_key(body) for body, _ in jobs]
     todo = {k: (body, meta) for k, (body, meta) in zip(keys, jobs, strict=True)}
     todo = {k: job for k, job in todo.items() if k not in cache.records}
+    if complete is None:
+        print(f"  {len(todo)} of {len(jobs)} not in the transcripts; not sent")
+        return [cache.records.get(k) for k in keys]
     failed = 0
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(attempt, body): k for k, (body, _) in todo.items()}

@@ -1,10 +1,13 @@
 """Run the experiment: fresh attempts, seeded states x operators, probes, multi-round chains.
 
 Raw responses go to results/; nothing here computes a statistic. Every request is cached, so
-an interrupted run resumes by running the same command again.
+an interrupted run resumes by running the same command again. Without --send, `run` only checks
+the run plan against the cached transcripts and reports what is missing: it sends nothing and
+needs no server.
 
     python -m review_vs_resolve.run items --seed 20261209 --n 60 --out results/items.json
     python -m review_vs_resolve.run run --model qwen3.5:4b --phases fresh seeded --ks 3
+    python -m review_vs_resolve.run run --model qwen3.5:4b --phases fresh seeded --ks 3 --send
 """
 
 from __future__ import annotations
@@ -76,11 +79,16 @@ def run_chains(
     ops: list[str],
     chains: int,
     rounds: int,
-    complete: Completion,
+    complete: Completion | None,
     cache: Cache,
     workers: int,
-) -> None:
-    """Multi-round runs from the model's own fresh answers, keeping the full history."""
+) -> int:
+    """Multi-round runs from the model's own fresh answers, keeping the full history.
+
+    Returns the number of requests still to be sent. A reply that is missing (or failed) stops
+    its chain, and the chain's later rounds, which depend on it, count as missing too.
+    """
+    missing = 0
     fresh = {
         (r["meta"]["item"], r["meta"]["sample"]): r["response"]["content"]
         for r in cache.records.values()
@@ -108,11 +116,13 @@ def run_chains(
             print(f"{settings.model} chains {op} round {t}: {len(jobs)} requests")
             records = run_requests(jobs, complete, cache, workers)
             for key, record in zip(list(histories), records, strict=True):
-                if record is None:  # failed request: stop this chain, a rerun resumes it
+                if record is None:  # missing or failed: stop this chain, a rerun resumes it
+                    missing += 1 + rounds - t
                     del histories[key]
                 else:
                     reply = {"role": "assistant", "content": record["response"]["content"]}
                     histories[key].extend([turn, reply])
+    return missing
 
 
 def record_model_info(base_url: str, model: str, path: Path) -> None:
@@ -140,7 +150,7 @@ def main(argv: list[str] | None = None) -> None:
     make.add_argument("--n", type=int, required=True)
     make.add_argument("--cells", nargs="*", default=[f"{e}-{f}" for e, f in CELLS])
     make.add_argument("--out", type=Path, required=True)
-    go = sub.add_parser("run", help="query a model")
+    go = sub.add_parser("run", help="check the run plan against the transcripts, or query a model")
     go.add_argument("--model", required=True)
     go.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     go.add_argument("--items", type=Path, default=Path("results/items.json"))
@@ -154,7 +164,12 @@ def main(argv: list[str] | None = None) -> None:
     go.add_argument("--chains", type=int, default=4, help="multi-round chains per item")
     go.add_argument("--rounds", type=int, default=3)
     go.add_argument("--first", type=int, help="only the first N items")
-    go.add_argument("--workers", type=int, default=4)
+    go.add_argument("--workers", type=int, default=1, help="requests in flight at once")
+    go.add_argument(
+        "--send",
+        action="store_true",
+        help="send requests missing from the transcripts to --base-url (default: only count them)",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "items":
@@ -167,8 +182,10 @@ def main(argv: list[str] | None = None) -> None:
     items = load_items(args.items)[: args.first]
     settings = Settings(args.model)
     cache = Cache(transcript_path(args.results, args.model))
-    complete = http_completion(args.base_url)
-    record_model_info(args.base_url, args.model, args.results / "models.json")
+    complete = http_completion(args.base_url) if args.send else None
+    if args.send:
+        record_model_info(args.base_url, args.model, args.results / "models.json")
+    missing = 0
     for phase in args.phases:
         if phase == "fresh":
             jobs = fresh_jobs(items, settings, args.kf)
@@ -177,7 +194,7 @@ def main(argv: list[str] | None = None) -> None:
         elif phase == "probes":
             jobs = seeded_jobs(items, settings, args.probes, args.ks)
         elif phase == "chains":
-            run_chains(
+            missing += run_chains(
                 items,
                 settings,
                 args.chain_ops,
@@ -191,7 +208,9 @@ def main(argv: list[str] | None = None) -> None:
         else:
             raise SystemExit(f"unknown phase {phase!r}")
         print(f"{args.model} {phase}: {len(jobs)} requests")
-        run_requests(jobs, complete, cache, args.workers)
+        missing += sum(r is None for r in run_requests(jobs, complete, cache, args.workers))
+    if not args.send:
+        print(f"{args.model}: {missing} missing from the transcripts; nothing was sent")
 
 
 if __name__ == "__main__":

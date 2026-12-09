@@ -142,12 +142,12 @@ p misleads; split-half reliability 0.27), the likelihood-setup label, the compar
 ```bash
 make test        # lint and tests; no model server needed
 make reproduce   # results/summary.json, results/report.md and figures/ from the transcripts
-make run         # replays the runs from the requests cached in results/transcripts
+make run         # checks the run plan against results/transcripts; sends nothing
 ```
 
-A missing request goes to an OpenAI-compatible server (Ollama on localhost by default); 65
-`gemma4:12b` requests are missing. Sampling at temperature 0.7 is not bit-reproducible, so the
-committed transcripts are the record.
+`make run` reports the 65 missing `gemma4:12b` requests; only `make send-gemma4-12b` sends them,
+one at a time, to Ollama on localhost (the model needs roughly 9 GB of memory). Sampling at
+temperature 0.7 is not bit-reproducible, so the committed transcripts are the record.
 
 ## Next
 

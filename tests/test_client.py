@@ -36,6 +36,16 @@ def test_cached_requests_are_not_sent_again(tmp_path):
     assert again[3]["request"]["reasoning_effort"] == "none"
 
 
+def test_without_a_completion_nothing_is_sent(tmp_path):
+    def complete(body):
+        return {"content": "ok", "finish_reason": "stop", "usage": {}}
+
+    run_requests(jobs(3), complete, Cache(tmp_path / "t.jsonl"))
+    records = run_requests(jobs(5), None, Cache(tmp_path / "t.jsonl"))
+    assert [r is None for r in records] == [False, False, False, True, True]
+    assert len(Cache(tmp_path / "t.jsonl").records) == 3
+
+
 def test_failed_requests_are_left_out_and_retried_on_the_next_run(tmp_path, monkeypatch):
     monkeypatch.setattr("time.sleep", lambda s: None)
     fail = {3}

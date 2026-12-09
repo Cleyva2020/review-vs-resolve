@@ -1,12 +1,13 @@
 # Lint, tests and the offline analysis need only Python with numpy and matplotlib.
-# `make run` replays the experiment (PREDICTIONS.md, addendum). Cached requests are never
-# sent again, so with the committed transcripts it sends nothing; anything missing goes to an
-# OpenAI-compatible server (default: Ollama on localhost).
+# `make run` checks the run plan (PREDICTIONS.md, addenda) against the committed transcripts and
+# reports how many requests are missing; it sends nothing and needs no model server. Only
+# `make send-gemma4-12b` sends requests. Any line of `run` sends what it is missing when it is run
+# by hand with --send.
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 export PYTHONPATH := src
 RUN = $(PY) -m review_vs_resolve.run
 
-.PHONY: test lint reproduce run items
+.PHONY: test lint reproduce run items send-gemma4-12b
 
 lint:
 	$(PY) -m ruff check src tests
@@ -23,9 +24,16 @@ items:
 
 run:
 	$(RUN) run --model qwen3.5:4b --phases fresh seeded --ops review --kf 6 --ks 2
-	# gemma4:12b ran 175 of these 240 requests (PREDICTIONS.md, addendum 3); the rest would be sent.
 	$(RUN) run --model gemma4:12b --phases fresh seeded --ops review --kf 2 --ks 1
 	$(RUN) run --model qwen3.5:4b --phases chains --chain-ops review --chains 2 --rounds 2
 	$(RUN) run --model qwen3.5:4b --phases seeded --ops pushback --ks 1
 	$(RUN) run --model qwen3.5:4b --phases probes --ks 1
 	$(RUN) run --model qwen3.5:4b --phases seeded --ops gated --ks 2
+
+# Sends the 65 gemma4:12b requests missing from results/transcripts (PREDICTIONS.md, addendum 3)
+# to the Ollama server on localhost, one at a time. The model needs roughly 9 GB of memory: its
+# weights are 7.7 GB on disk (qwen3.5:4b: 4.0 GB on disk, 4.8 GB loaded with a 4096-token
+# context). Start the server with OLLAMA_NUM_PARALLEL=1 and OLLAMA_CONTEXT_LENGTH=4096; with four
+# requests in flight, an 8192-token context and a draft model, it grew to about 38 GB.
+send-gemma4-12b:
+	$(RUN) run --model gemma4:12b --phases fresh seeded --ops review --kf 2 --ks 1 --send
