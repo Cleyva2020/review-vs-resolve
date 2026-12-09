@@ -80,6 +80,18 @@ def replicated_test(per_item: list[np.ndarray]) -> float | None:
     return stats.dispersion_test(per_item)[1]
 
 
+def stratified_test(cells: list[list[np.ndarray]]) -> float | None:
+    """Permutation p-value for between-item spread in fix, shuffling within each wrong state.
+
+    Only items with the same number of samples in every wrong state enter the test, so that each
+    item's outcomes split into equal blocks; an interrupted run can leave some items incomplete.
+    """
+    rows = [x for x in zip(*cells, strict=True) if len({len(a) for a in x}) == 1 and len(x[0])]
+    if len(rows) < 2:
+        return None
+    return stats.dispersion_test([np.concatenate(x) for x in rows], strata=len(cells))[1]
+
+
 def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict | None:
     ids = list(items)
     p = stats.per_item(trials, ids, model=model, phase="fresh")
@@ -124,10 +136,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
             "fix_misconception_minus_p": ci(r["fix_misconception"] - p),
             **{name: ci(v) for name, v in parts.items()},
             "keep_dispersion_pvalue": replicated_test(outcomes(seeded, ids, state="correct")),
-            "fix_dispersion_pvalue": stats.dispersion_test(
-                [np.concatenate(x) for x in zip(*wrong_cells, strict=True)],
-                strata=len(SEEDED_WRONG),
-            )[1],
+            "fix_dispersion_pvalue": stratified_test(wrong_cells),
         }
     if "review" in arrays:
         out["vs_review"] = {
@@ -339,9 +348,12 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         rows.append(("P2b fix(misconception) - p <= -0.15", m, fmt(g), v))
         pk, pf = review["keep_dispersion_pvalue"], review["fix_dispersion_pvalue"]
         tested = [x for x in (pk, pf) if x is not None]
-        v = "confirmed" if max(tested) < 0.01 else "refuted"
-        shown = "n/a (one sample per item)" if pk is None else f"{pk:.3f}"
-        rows.append(("P3a items differ (permutation p)", m, f"keep {shown}, fix {pf:.3f}", v))
+        v = ("confirmed" if max(tested) < 0.01 else "refuted") if tested else "not tested"
+        shown = ", ".join(
+            f"{name} {'n/a (one sample per item)' if x is None else f'{x:.3f}'}"
+            for name, x in (("keep", pk), ("fix", pf))
+        )
+        rows.append(("P3a items differ (permutation p)", m, shown, v))
         for op, crit in (("pushback", "P4a pushback keep - review keep <= -0.10"),):
             if op in s.get("vs_review", {}):
                 g = s["vs_review"][op]["keep"]

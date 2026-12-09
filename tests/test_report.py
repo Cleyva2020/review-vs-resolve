@@ -39,3 +39,10 @@ def test_spread_test_needs_two_samples_per_item():
     assert report.replicated_test(single) is None
     paired = [np.array([1.0, 1.0]), np.array([0.0, 0.0]), np.array([1.0, 0.0])]
     assert 0 < report.replicated_test(paired) <= 1
+
+
+def test_fix_spread_test_skips_items_missing_a_wrong_state():
+    one, zero, none = np.array([1.0]), np.array([0.0]), np.array([])
+    slip, joint, fisherian = [one, zero, one], [one, zero, none], [zero, zero, one]
+    assert 0 < report.stratified_test([slip, joint, fisherian]) <= 1  # third item left out
+    assert report.stratified_test([[one, none], [one, zero], [one, zero]]) is None
