@@ -1,0 +1,32 @@
+"""The report regenerates every table, verdict and figure from results/ alone."""
+
+import json
+
+from review_vs_resolve import prompts, report
+from review_vs_resolve.client import Cache, Settings, run_requests
+from review_vs_resolve.items import generate
+from review_vs_resolve.run import fresh_jobs, run_chains, seeded_jobs, transcript_path
+from review_vs_resolve.simulate import plant, simulated_completion
+
+
+def test_report_runs_offline_on_simulated_results(tmp_path):
+    items = generate(seed=9, n=40)
+    (tmp_path / "items.json").write_text(json.dumps([i.to_json() for i in items]))
+    settings = Settings("sim")
+    complete = simulated_completion(items, plant(items, seed=1))
+    cache = Cache(transcript_path(tmp_path, settings.model))
+    run_requests(fresh_jobs(items, settings, 6), complete, cache)
+    run_requests(seeded_jobs(items, settings, ["review", "gated", "pushback"], 2), complete, cache)
+    run_requests(seeded_jobs(items, settings, list(prompts.PROBES), 2), complete, cache)
+    run_chains(items, settings, ["review"], 3, 3, complete, cache, workers=4)
+
+    report.main(["--results", str(tmp_path), "--figures", str(tmp_path / "figures")])
+
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    sim = summary["models"]["sim"]
+    assert set(sim["ops"]) == {"review", "gated", "pushback"}
+    assert sim["chains"]["review"]["observed"][0] == sim["chains"]["review"]["A"][0]
+    tables = (tmp_path / "tables.md").read_text()
+    assert "| sim | " in tables and "P1 keep - p" in tables and "P3b" in tables
+    assert (tmp_path / "figures" / "diagonal.png").stat().st_size > 10_000
+    assert (tmp_path / "figures" / "rounds.png").stat().st_size > 10_000
