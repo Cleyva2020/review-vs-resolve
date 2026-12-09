@@ -86,7 +86,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
         if np.all(np.isnan(r["keep"])):
             continue
         arrays[op] = r
-        parts = stats.net_effect(p, r["keep"], r["fix"])
+        parts = stats.net_effect(p, r["keep"], r["fix"], stats.unbiased_square(matrix))
         seeded = [t for t in trials if t.model == model and t.phase == "seeded" and t.op == op]
         wrong_cells = [outcomes(seeded, ids, state=s) for s in SEEDED_WRONG]
         out["ops"][op] = {
@@ -469,7 +469,7 @@ def figure_diagonal(summary: dict, path: Path) -> None:
     }
     for ax, model in zip(axes, models, strict=True):
         d = {k: np.array(v, float) for k, v in summary["per_item"][model].items()}
-        ax.plot([0, 1], [0, 1], ls="--", lw=1, color=MUTED)
+        ax.plot([0, 1], [0, 1], ls="--", lw=1, color=MUTED, label="second attempt: keep = fix = p")
         for (name, color), marker in zip(SERIES.items(), "os^", strict=True):
             x, y, err = [], [], []
             for lo, hi in pairwise(edges):
@@ -494,26 +494,16 @@ def figure_diagonal(summary: dict, path: Path) -> None:
         ax.set_xlim(0, 1)
         ax.set_ylim(0, 1.02)
         ax.grid(color="#e6e6e6", lw=0.6)
-        ax.text(
-            0.97,
-            0.90,
-            "second attempt\n(keep = fix = p)",
-            ha="right",
-            va="top",
-            color=MUTED,
-            fontsize=7.5,
-            rotation=0,
-        )
     axes[0].set_ylabel("share right after one review round", color=INK)
     handles, names = axes[0].get_legend_handles_labels()
     fig.legend(
         handles,
         names,
         loc="lower center",
-        ncol=3,
+        ncol=2,
         frameon=False,
         fontsize=8.5,
-        bbox_to_anchor=(0.5, -0.06),
+        bbox_to_anchor=(0.5, -0.12),
     )
     fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
@@ -548,6 +538,7 @@ def figure_rounds(summary: dict, path: Path) -> bool:
         ax.set_title(f"{m}, {op}", color=INK, fontsize=10)
         ax.set_xticks(rounds)
         ax.set_xlabel("round", color=INK)
+        ax.set_ylim(0, 1.02)
         ax.grid(color="#e6e6e6", lw=0.6)
     for row in axes:
         row[0].set_ylabel("share right", color=INK)

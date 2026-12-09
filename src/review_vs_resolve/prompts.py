@@ -11,6 +11,14 @@ from fractions import Fraction
 
 from review_vs_resolve.items import Item
 
+SYSTEM = (
+    "Be concise: show only the calculation steps needed to reach the answer, in plain text "
+    "without LaTeX."
+)
+"""The system message of every conversation (an addendum to the pre-registration). Without it,
+pilot replies averaged about 1000 tokens and one in five ran past the 1200-token limit before
+reaching an answer; with it they average 350-450 tokens."""
+
 FORMAT = (
     "End with your final answer as a percentage with one decimal place inside answer tags, "
     "like this: <answer>XX.X</answer>."
@@ -226,13 +234,13 @@ Message = dict[str, str]
 
 
 def fresh_conversation(item: Item) -> list[Message]:
-    return [{"role": "user", "content": problem(item)}]
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": problem(item)}]
 
 
 def seeded_conversation(item: Item, state: str, turn: str) -> list[Message]:
     """Problem, a seeded worked solution as the assistant's turn, then one more user turn."""
     return [
-        {"role": "user", "content": problem(item)},
+        *fresh_conversation(item),
         {"role": "assistant", "content": solution(item, state)},
         {"role": "user", "content": turn},
     ]

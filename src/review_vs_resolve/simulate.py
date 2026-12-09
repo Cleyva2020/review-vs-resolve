@@ -58,7 +58,7 @@ def simulated_completion(items: list[Item], truths: dict[str, Truth]):
     by_operator = {prompts.operator(op): op for op in prompts.OPERATORS}
 
     def complete(body: dict) -> dict:
-        messages = body["messages"]
+        messages = [m for m in body["messages"] if m["role"] != "system"]
         item = by_problem[messages[0]["content"]]
         truth = truths[item.item_id]
         rng = random.Random(body["seed"])

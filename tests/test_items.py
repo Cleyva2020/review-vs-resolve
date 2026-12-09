@@ -87,6 +87,17 @@ def test_problem_text_states_the_parameters_in_the_cell_format():
         assert text.endswith(prompts.FORMAT)
 
 
+def test_seeded_conversations_continue_the_fresh_one():
+    """A seeded state differs from a fresh attempt only in the turns after the problem."""
+    for item in ITEMS[:12]:
+        fresh = prompts.fresh_conversation(item)
+        assert fresh[0] == {"role": "system", "content": prompts.SYSTEM}
+        for state in STATES:
+            seeded = prompts.seeded_conversation(item, state, prompts.operator("review"))
+            assert seeded[: len(fresh)] == fresh
+            assert [m["role"] for m in seeded] == ["system", "user", "assistant", "user"]
+
+
 def test_json_round_trip():
     for item in ITEMS:
         assert Item.from_json(item.to_json()) == item

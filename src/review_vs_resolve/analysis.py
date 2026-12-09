@@ -102,16 +102,34 @@ def mean_ci(values: np.ndarray, **kwargs: int) -> tuple[float, float, float]:
     return bootstrap(lambda idx: float(values[idx].mean()), len(values), **kwargs)
 
 
-def net_effect(p: np.ndarray, keep: np.ndarray, fix: np.ndarray) -> dict[str, np.ndarray]:
+def unbiased_square(matrix: np.ndarray) -> np.ndarray:
+    """Per-row unbiased estimate of p^2 from 0/1 samples (NaN = missing).
+
+    The plug-in estimate p_hat^2 is too large by p(1-p)/K, which with a handful of samples would
+    move a few points from the keep side of the net effect to its fix side. s(s-1)/(K(K-1)) is
+    the share of ordered pairs of distinct samples that are both right, and is unbiased.
+    """
+    k = np.sum(~np.isnan(matrix), axis=1)
+    s = np.nansum(matrix, axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(k >= 2, s * (s - 1) / (k * (k - 1)), np.nan)
+
+
+def net_effect(
+    p: np.ndarray, keep: np.ndarray, fix: np.ndarray, p_sq: np.ndarray | None = None
+) -> dict[str, np.ndarray]:
     """Per-item gain in accuracy from one round, split into its keep and fix sides.
 
     net = (1-p) fix - p (1-keep) = p (keep - p) + (1-p) (fix - p). A second independent attempt
-    has keep = fix = p and so net = 0: the operator beats solving again only if net > 0.
+    has keep = fix = p and so net = 0: the operator beats solving again only if net > 0. The net
+    is linear in each estimated rate; the split is not, so `p_sq` takes an unbiased estimate of
+    p^2 when p comes from few samples.
     """
+    p_sq = p**2 if p_sq is None else p_sq
     return {
         "net": (1 - p) * fix - p * (1 - keep),
-        "keep_side": p * (keep - p),
-        "fix_side": (1 - p) * (fix - p),
+        "keep_side": p * keep - p_sq,
+        "fix_side": (1 - p) * fix - p + p_sq,
     }
 
 

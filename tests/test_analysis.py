@@ -12,6 +12,7 @@ from review_vs_resolve.analysis import (
     net_effect,
     shrink,
     split_half,
+    unbiased_square,
 )
 
 
@@ -32,6 +33,17 @@ def test_per_item_chains_average_differently_from_the_pooled_chain():
     pooled = chain_curve(start.mean(), keep.mean(), fix.mean(), rounds=3)
     assert mixed[0] == pooled[0]
     assert abs(mixed[1] - pooled[1]) > 0.2
+
+
+def test_unbiased_square_removes_the_small_sample_bias():
+    rng = np.random.default_rng(3)
+    p = rng.uniform(0, 1, 4000)
+    matrix = (rng.random((4000, 4)) < p[:, None]).astype(float)
+    matrix[0, 0] = np.nan  # a missing sample shrinks that row's K, not its estimate's mean
+    plug_in = np.nanmean(matrix, axis=1) ** 2
+    assert np.mean(plug_in) - np.mean(p**2) > 0.03
+    assert abs(np.nanmean(unbiased_square(matrix)) - np.mean(p**2)) < 0.01
+    assert np.isnan(unbiased_square(np.array([[1.0, np.nan]])))[0]
 
 
 def test_net_effect_is_zero_on_the_diagonal_and_splits_into_two_sides():
