@@ -324,3 +324,53 @@ pilot.
 
 If step 5 does not start, everything reported for `gemma4:12b` uses K_s = 1, as planned in the
 first addendum.
+
+## Addendum 3: the stopped run, new server settings and the remaining order
+
+This addendum was written after the step-1 results had been analysed, and before any request of
+steps 3 and 4 was sent.
+
+**What happened.** During step 2, the model server's memory use grew to about 38 GB, and the
+machine ran out of memory. Memory grows with the number of parallel requests times the context
+window, which here was 4 × 8192 tokens, and the `gemma4:12b` runner also loaded a draft model
+for speculative decoding. The run was stopped part-way.
+
+**State of the data.**
+- Step 1 (`qwen3.5:4b`) is complete: 240 fresh attempts and 320 `review` replies.
+- Step 2 (`gemma4:12b`) stopped at 175 of 240 requests: all 80 fresh attempts, and 95 of the 160
+  `review` replies. Those replies cover all four seeded turns on 23 problems, and three of them
+  on one more.
+- `gemma4:12b` will not be run again, because its weights alone exceed the memory now available.
+  It is reported as a partial second model.
+- Step 5 is cancelled.
+
+**Server settings for the remaining runs.**
+- One request at a time: `OLLAMA_NUM_PARALLEL=1`, with the client sending one request at a time.
+  Two at a time may be used only if the measured size of the loaded model stays under 6 GB.
+- The context window is 4096 tokens, and the model is unloaded two minutes after the last
+  request.
+- The longest remaining conversation is a round-2 chain. From the recorded token counts it is
+  at most 3198 tokens: a prompt of at most 172 tokens, a fresh reply of at most 546, two replies
+  of at most 1200, and two operator turns. So every request fits in the window in full.
+- The request bodies are unchanged, so the protocol is unchanged.
+
+**Order.** Step 4 (multi-round `review` from the model's own answers) now runs before step 3.
+- The registered priority put the other operators first. The reason for the change is in the
+  step-1 data: most of the model's own wrong answers are errors in setting up the likelihoods
+  (a descriptive label, `scoring.setup_error`), and the template turns write those
+  likelihoods out correctly.
+- Whether the template rates carry over to the model's own answers (P7, and the net effect on
+  its own answers) therefore decides how the main result reads.
+- No measurement depends on the order.
+- Within step 3 the order is:
+  1. `pushback` (K_s = 1);
+  2. the two probes (K_s = 1);
+  3. `gated`, with sample 0 for every problem before sample 1, so that if time runs out
+     `gated` is cut to K_s = 1 rather than to fewer problems.
+
+**What can no longer be tested,** in addition to the list in the first addendum:
+- Every `gemma4:12b` number except p rests on 23 problems with one reply per seeded turn. p uses
+  all 40 problems, with two attempts each.
+- On those 23 problems `gemma4:12b` was right on every fresh attempt. So its keep - p cannot be
+  positive, and its net effect reduces to keep - 1.
+- P2(c) compares a full model with a partial one.

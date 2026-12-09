@@ -23,9 +23,9 @@ items:
 
 run:
 	$(RUN) run --model qwen3.5:4b --phases fresh seeded --ops review --kf 6 --ks 2
+	# gemma4:12b ran 175 of these 240 requests (PREDICTIONS.md, addendum 3); the rest would be sent.
 	$(RUN) run --model gemma4:12b --phases fresh seeded --ops review --kf 2 --ks 1
-	$(RUN) run --model qwen3.5:4b --phases seeded --ops gated --ks 2
+	$(RUN) run --model qwen3.5:4b --phases chains --chain-ops review --chains 2 --rounds 2
 	$(RUN) run --model qwen3.5:4b --phases seeded --ops pushback --ks 1
 	$(RUN) run --model qwen3.5:4b --phases probes --ks 1
-	$(RUN) run --model qwen3.5:4b --phases chains --chain-ops review --chains 2 --rounds 2
-	$(RUN) run --model gemma4:12b --phases seeded --ops review --ks 2
+	$(RUN) run --model qwen3.5:4b --phases seeded --ops gated --ks 2
