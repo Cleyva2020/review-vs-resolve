@@ -668,6 +668,17 @@ def figure_rounds(summary: dict, path: Path) -> bool:
     return True
 
 
+def plain_json(value):
+    """The summary with NaN (no data) written as null, so that any JSON parser can read it."""
+    if isinstance(value, dict):
+        return {k: plain_json(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [plain_json(v) for v in value]
+    if isinstance(value, float) and np.isnan(value):
+        return None
+    return value
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--results", type=Path, default=Path("results"))
@@ -676,7 +687,8 @@ def main(argv: list[str] | None = None) -> None:
     matplotlib.use("Agg")
     summary = summarize(args.results)
     args.figures.mkdir(parents=True, exist_ok=True)
-    (args.results / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    text = json.dumps(plain_json(summary), indent=1, allow_nan=False)
+    (args.results / "summary.json").write_text(text + "\n")
     (args.results / "report.md").write_text(tables(summary))
     figure_main(summary, args.figures / "main.png")
     figure_rounds(summary, args.figures / "rounds.png")
