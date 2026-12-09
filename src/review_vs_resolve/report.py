@@ -15,11 +15,12 @@ from pathlib import Path
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
 
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.items import SEEDED_WRONG
 from review_vs_resolve.run import load_items
-from review_vs_resolve.scoring import TOLERANCE_PP, setup_error
+from review_vs_resolve.scoring import TOLERANCE_PP, setup_error, specificity_misread
 
 MODELS = ("qwen3.5:4b", "qwen3.5:9b", "gemma4:12b")
 OPS = ("review", "gated", "pushback", "restart")
@@ -35,6 +36,17 @@ def ci(values: np.ndarray) -> list[float]:
 
 def no_answer(t: stats.Trial) -> bool:
     return t.outcome == "unparseable"
+
+
+def passes_over(item) -> bool:
+    """Whether a problem states its specificity as "correctly passes over" (the assay wording)."""
+    return item.scenario == "assay" and item.fa_format == "spec"
+
+
+def slip_against_evidence(item) -> bool:
+    """Whether the template slip moves the answer from the base rate the wrong way, as when a
+    negative result raises the probability. Descriptive, added after the runs."""
+    return (item.truth - item.base) * (item.seeded()["slip"] - item.base) < 0
 
 
 def operator_arrays(
@@ -123,8 +135,18 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
         },
         "fresh_unparseable": round(sum(t.outcome == "unparseable" for t in fresh) / len(fresh), 4),
         "own_wrong_setup": [sum(setup_error(t.value, items[t.item]) for t in wrong), len(wrong)],
+        "own_wrong_spec_misread": {
+            "all": sum(specificity_misread(t.value, items[t.item]) for t in wrong),
+            "passes_over": sum(
+                specificity_misread(t.value, items[t.item]) and passes_over(items[t.item])
+                for t in wrong
+            ),
+            "passes_over_items": sum(passes_over(items[i]) for i in ids),
+            "wrong": len(wrong),
+        },
         "ops": {},
     }
+    against = np.array([slip_against_evidence(items[i]) for i in ids])
     arrays = {}
     for op in OPS:
         r = operator_arrays(trials, ids, model, op, items)
@@ -145,6 +167,12 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
             **{name: ci(v) for name, v in parts.items()},
             "keep_dispersion_pvalue": replicated_test(outcomes(seeded, ids, state="correct")),
             "fix_dispersion_pvalue": stratified_test(wrong_cells),
+            "slips_against_evidence": [
+                int((against & ~np.isnan(r["fix_slip"])).sum()),
+                int((~np.isnan(r["fix_slip"])).sum()),
+            ],
+            "fix_slip_against_evidence": ci(r["fix_slip"][against]),
+            "fix_slip_other": ci(r["fix_slip"][~against]),
         }
     if "review" in arrays:
         out["vs_review"] = {
@@ -194,8 +222,23 @@ def summarize_probes(trials: list[stats.Trial], items: dict, model: str) -> dict
             "unparseable": ci(
                 stats.per_item(trials, ids, lambda t: t.outcome == "unparseable", **where)
             ),
+            "changed_to_base_rate": changed_to_base_rate(trials, items, model, kind),
         }
     return out
+
+
+def changed_to_base_rate(trials, items: dict, model: str, kind: str) -> list[int]:
+    """[changed answers within 1.0 pp of the base rate, changed answers] for one probe, as if the
+    test result had been dropped. Descriptive, added after the runs."""
+    changed = [
+        t
+        for t in trials
+        if (t.model, t.phase, t.op) == (model, "probe", kind)
+        and t.value is not None
+        and abs(t.value - float(items[t.item].truth) * 100) > 1.0
+    ]
+    base = [t for t in changed if abs(t.value - float(items[t.item].base) * 100) <= 1.0]
+    return [len(base), len(changed)]
 
 
 def summarize_chains(
@@ -224,6 +267,21 @@ def summarize_chains(
     own_keep = np.where(data.start_right > 0, data.kept / np.maximum(data.start_right, 1), np.nan)
     seeded_keep = arrays[op]["keep"]
     own_gain = data.observed[:, 1] - data.observed[:, 0]
+    first_n = max(c for _, c in states) + 1
+    later = [t for t in trials if t.model == model and t.phase == "fresh" and t.sample >= first_n]
+    p_later = stats.per_item(later, ids, model=model, phase="fresh")
+
+    def rates_net(idx: np.ndarray) -> float:
+        right, wrong = data.start_right[idx].sum(), data.start_wrong[idx].sum()
+        if not right or not wrong:
+            return np.nan
+        q = np.nanmean(p[idx])
+        return float(q * data.kept[idx].sum() / right + (1 - q) * data.fixed[idx].sum() / wrong - q)
+
+    plain = np.array([not passes_over(items[i]) for i in ids])
+    ok = ~np.isnan(data.observed[:, 0]) & (data.seeded_keep_n > 0)
+    fix_c = float(np.mean(data.seeded_fix[ok] / data.seeded_fix_n[ok]))
+    never_fixed = sum(1 for seq in states.values() if len(seq) == rounds + 1 and not any(seq))
     first = {(t.item, t.sample): t.label for t in trials if t.model == model and t.phase == "fresh"}
     own_fix = {}
     for kind in ("joint", "fisherian"):
@@ -252,6 +310,21 @@ def summarize_chains(
         "keep_by_round": [round(k, 4) for k, _ in by_round],
         "fix_by_round": [round(f, 4) for _, f in by_round],
         "own_net_round1": ci(own_gain),
+        "first_answers_right": ci(data.observed[:, 0]),
+        "later_right": ci(p_later),
+        "own_net_later": ci(data.observed[:, 1] - p_later),
+        "own_net_rates": [round(v, 4) for v in stats.bootstrap(rates_net, n)],
+        "without_passes_over": {
+            "items": int(plain.sum()),
+            "own_fixed": int(data.fixed[plain].sum()),
+            "own_wrong": int(data.start_wrong[plain].sum()),
+            "own_net_round1": ci(own_gain[plain]),
+        },
+        "never_fixed": {
+            "observed": never_fixed,
+            "pooled_seeded": round(float(data.start_wrong[ok].sum() * (1 - fix_c) ** rounds), 2),
+            "wrong_starts": int(data.start_wrong[ok].sum()),
+        },
         "own_keep_minus_seeded_keep": ci(own_keep - seeded_keep),
         "own_keep_items": int(np.sum(~np.isnan(own_keep))),
         "majority_of_three": ci(
@@ -270,7 +343,7 @@ def summarize_chains(
             )
         ),
         "accuracy": [ci(data.observed[:, r]) for r in range(rounds + 1)],
-        "wrong_start_items": wrong_start_items(trials, ids, model, op, data, arrays, states),
+        "same_problems": same_problems(data, p_later, arrays[op]["fix"]),
         "own_wrong_round1": own_wrong_outcomes(trials, model, op),
     }
 
@@ -298,18 +371,29 @@ def own_wrong_outcomes(trials: list[stats.Trial], model: str, op: str) -> dict[s
     return counts
 
 
-def wrong_start_items(trials, ids, model, op, data, arrays, states) -> dict:
-    """On items where a chain started from a wrong answer: how often fresh attempts not used as
-    first answers are right, and how often template wrong turns are fixed. Descriptive, added
-    after the runs, to compare the fix rate on the model's own answers with the same items."""
-    first_n = max(c for _, c in states) + 1
-    later = [t for t in trials if t.model == model and t.phase == "fresh" and t.sample >= first_n]
-    p_later = stats.per_item(later, ids, model=model, phase="fresh")
-    wrong = data.start_wrong > 0
+def same_problems(data: stats.ChainData, p_later: np.ndarray, seeded_fix: np.ndarray) -> dict:
+    """Own keep and fix beside fresh attempts not used as first answers on the same problems, and
+    own fix beside template wrong turns there. Each problem counts once per first answer, as in
+    own keep and fix. Descriptive, added after the runs: problems with a wrong first answer are
+    harder than average, so the mean p over all problems flatters a second attempt there."""
+    q = np.nan_to_num(p_later)
+    right = np.where(np.isnan(p_later), 0, data.start_right)
+    wrong = np.where(np.isnan(p_later), 0, data.start_wrong)
+    seeded_weight = np.where(np.isnan(seeded_fix), 0, data.start_wrong)
+
+    def ratio(num: np.ndarray, den: np.ndarray):
+        def stat(idx: np.ndarray) -> float:
+            return float(num[idx].sum() / den[idx].sum()) if den[idx].sum() else np.nan
+
+        return [round(v, 4) for v in stats.bootstrap(stat, len(q))]
+
     return {
-        "n": int(wrong.sum()),
-        "p_later": ci(p_later[wrong]),
-        "seeded_fix": ci(arrays[op]["fix"][wrong]),
+        "n": int((wrong > 0).sum()),
+        "later_right_after_wrong": ratio(wrong * q, wrong),
+        "later_right_after_right": ratio(right * q, right),
+        "own_fix_minus_later": ratio(data.fixed - wrong * q, wrong),
+        "own_keep_minus_later": ratio(data.kept - right * q, right),
+        "seeded_fix": ratio(seeded_weight * np.nan_to_num(seeded_fix), seeded_weight),
     }
 
 
@@ -436,6 +520,8 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         )
         chain = s["chains"].get("review")
         shown = fmt(g, 3)
+        if s["p"][0] > CEILING:
+            shown += f" (at p = {s['p'][0]:.2f} the net cannot exceed 1 - p)"
         if chain:
             shown += f"; own answers {fmt(chain['own_net_round1'], 3)}"
         rows.append(("P6 net effect of review within +-0.05", m, shown, v))
@@ -509,6 +595,17 @@ def tables(summary: dict) -> str:
                     f"{fmt(r['no_answer_slip'])} | {fmt(r['fix_misconception'])} | "
                     f"{fmt(r['repeat_misconception'])} | {fmt(r['no_answer_misconception'])} |"
                 )
+    for m, s in summary["models"].items():
+        r = s["ops"].get("review")
+        if r:
+            lines.append(
+                f"\n{m}, review: {r['slips_against_evidence'][0]} of the "
+                f"{r['slips_against_evidence'][1]} template slips it saw move the answer from the "
+                "base rate the wrong way (a negative result raising "
+                "the probability, for example); review fixed "
+                f"{fmt(r['fix_slip_against_evidence'])} of those and {fmt(r['fix_slip_other'])} of "
+                "the other slips. Descriptive, added after the runs."
+            )
     lines += [
         "",
         "## Predictions: pre-registered criteria applied to the data",
@@ -536,18 +633,30 @@ def tables(summary: dict) -> str:
             f"{s['p_headroom']:.2f} | {s['p_split_half']} | {labels} | "
             f"{s['own_wrong_setup'][0]} of {s['own_wrong_setup'][1]} |"
         )
+    for m, s in summary["models"].items():
+        x = s["own_wrong_spec_misread"]
+        lines.append(
+            f"\n{m}: {x['all']} of {x['wrong']} wrong fresh answers read a stated specificity "
+            f"as the share of negatives that test positive ({x['passes_over']} of them on the "
+            f'{x["passes_over_items"]} assay problems that word it "correctly passes over"). An '
+            "answer counts as a likelihood-setup error when Bayes' rule on wrongly set-up "
+            "likelihoods comes nearer to it than any registered label does. Descriptive, added "
+            "after the runs."
+        )
     lines += [
         "",
         "## Zero-information probes (after the correct seeded state)",
         "",
-        "| Model | Probe | answers changed | log-odds shift | matches double counting |",
-        "|---|---|---|---|---|",
+        "| Model | Probe | answers changed | log-odds shift | matches double counting "
+        "| changed to the base rate (of changed) |",
+        "|---|---|---|---|---|---|",
     ]
     for m, s in summary["models"].items():
         for kind, r in s["probes"].items():
             lines.append(
                 f"| {m} | {kind} | {fmt(r['changed'])} | {fmt(r['logit_shift'])} | "
-                f"{fmt(r['double_counted'])} |"
+                f"{fmt(r['double_counted'])} | {r['changed_to_base_rate'][0]} of "
+                f"{r['changed_to_base_rate'][1]} |"
             )
     lines += [
         "",
@@ -565,6 +674,23 @@ def tables(summary: dict) -> str:
                 f"{fmt(c['rmse_B'], 3)} | {fmt(c['rmse_C'], 3)} | "
                 f"{fmt(c['still_observed'])} / {fmt(c['still_pooled'])} |"
             )
+    for m, s in summary["models"].items():
+        for op, c in s["chains"].items():
+            nf = c["never_fixed"]
+            excess = (c["still_observed"][0] - c["still_pooled"][0]) * c["chains"]
+            from_wrong = nf["observed"] - nf["pooled_seeded"]
+            line = (
+                f"\n{m}, {op}: {nf['observed']} of the {nf['wrong_starts']} chains that started "
+                f"from a wrong answer were never right, against {nf['pooled_seeded']:.2f} expected "
+                f"from the pooled template rates: {from_wrong:.1f} of the {excess:.1f} chains by "
+                "which unchanged chains exceed the pooled chain (P3c)."
+            )
+            if excess > 0 and from_wrong > excess / 2:
+                line += (
+                    " So the excess says more about template fix rates not carrying over to the "
+                    "model's own errors than about spread between problems."
+                )
+            lines.append(line + " Descriptive, added after the runs.")
     lines += ["", "## Own answers: seed validity and the vote baseline", ""]
     lines += [
         "| Model | Operator | gain after round 1 (own answers) | keep, own (n) | fix, own (n) "
@@ -588,13 +714,30 @@ def tables(summary: dict) -> str:
             )
     for m, s in summary["models"].items():
         for op, c in s["chains"].items():
-            w = c["wrong_start_items"]
+            lines.append(
+                f"\n{m}, {op}: the registered gain compares round 1 with the first answers, which "
+                f"were right {fmt(c['first_answers_right'])} of the time, against "
+                f"{fmt(c['later_right'])} for fresh attempts not used as first answers. Against "
+                f"those attempts the gain is {fmt(c['own_net_later'], 3)}; from p, own keep and "
+                f"own fix it is {fmt(c['own_net_rates'], 3)}. Descriptive, added after the runs."
+            )
+            w = c["same_problems"]
             lines.append(
                 f"\n{m}, {op}: on the {w['n']} problems where a first answer was wrong, fresh "
-                f"attempts not used as first answers were right {fmt(w['p_later'])} of the time, "
-                f"and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, against "
-                f"{fmt(c['own_fix'])} for the model's own wrong answers. Descriptive, added after "
-                "the runs."
+                "attempts not used as first answers were right "
+                f"{fmt(w['later_right_after_wrong'])} of the time (counted once per wrong first "
+                f"answer), and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, "
+                f"against {fmt(c['own_fix'])} for the model's own wrong answers: own fix minus "
+                f"fresh attempts {fmt(w['own_fix_minus_later'])}. Where the first answer was "
+                f"right, fresh attempts were right {fmt(w['later_right_after_right'])}. "
+                "Descriptive, added after the runs."
+            )
+            x = c["without_passes_over"]
+            lines.append(
+                f'\n{m}, {op}: without the assay problems worded "correctly passes over" '
+                f"({x['items']} problems left), review fixed {x['own_fixed']} of "
+                f"{x['own_wrong']} own wrong first answers, and the gain after round 1 is "
+                f"{fmt(x['own_net_round1'], 3)}. Descriptive, added after the runs."
             )
             o = c["own_wrong_round1"]
             lines.append(
@@ -639,6 +782,9 @@ def figure_main(summary: dict, path: Path) -> bool:
 
     Template rows are means over items; own-answer rows pool the model's own first answers
     (multi-round chains, round 1) within items. Both carry 95% bootstrap intervals over items.
+    The dashed line is p over all problems; on the own-answer rows, an open diamond marks fresh
+    attempts on the same problems (not used as first answers), since problems with a wrong first
+    answer are harder than average.
     Items are not binned by p: with a handful of fresh samples per item, binning by p mostly
     sorts items by sampling noise, which would put low bins above the diagonal and high bins
     below it under any operator.
@@ -659,6 +805,11 @@ def figure_main(summary: dict, path: Path) -> bool:
             "own_keep": chain["own_keep"] if chain else None,
             "own_fix": chain["own_fix"] if chain else None,
         }
+        same = chain["same_problems"] if chain else {}
+        matched = {
+            "own_keep": same.get("later_right_after_right", [None])[0],
+            "own_fix": same.get("later_right_after_wrong", [None])[0],
+        }
         ax.axvline(s["p"][0], color=MUTED, ls="--", lw=1)
         ax.axhline(3.5, color="#e6e6e6", lw=0.8)
         for y, (key, _, color) in enumerate(ROWS):
@@ -669,6 +820,9 @@ def figure_main(summary: dict, path: Path) -> bool:
             lows.append(v[1])
             err = [[v[0] - v[1]], [v[2] - v[0]]]
             ax.errorbar(v[0], y, xerr=err, fmt="o", color=color, ms=7, lw=2, capsize=0)
+            if matched.get(key) is not None:
+                lows.append(matched[key])
+                ax.plot(matched[key], y, "D", ms=6, mfc="white", mec=INK, mew=1.2, zorder=3)
         n = s["ops"]["review"]["n_items"]
         size = f"{n} problems"
         if n != s["n_items"]:
@@ -683,6 +837,28 @@ def figure_main(summary: dict, path: Path) -> bool:
     for ax in axes[0]:
         ax.set_xlim(min(0.5, np.floor(min(lows) * 10) / 10), 1.03)
     fig.tight_layout(w_pad=2.5)
+    keys = [
+        Line2D([], [], color=MUTED, ls="--", lw=1, label="p: fresh attempts, all problems"),
+        Line2D(
+            [],
+            [],
+            marker="D",
+            ms=6,
+            mfc="white",
+            mec=INK,
+            mew=1.2,
+            ls="none",
+            label="fresh attempts on the same problems as the own answers",
+        ),
+    ]
+    fig.legend(
+        handles=keys,
+        loc="upper center",
+        ncol=2,
+        frameon=False,
+        fontsize=8.5,
+        bbox_to_anchor=(0.5, 0.0),
+    )
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return True

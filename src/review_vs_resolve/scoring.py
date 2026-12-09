@@ -44,13 +44,15 @@ def label(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> s
 
 
 def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> bool:
-    """Whether an 'other' wrong answer is Bayes' rule applied to wrongly set-up likelihoods.
+    """Whether a wrong answer is Bayes' rule applied to wrongly set-up likelihoods.
 
     Descriptive only, added after the main runs: a rate used where its complement belongs (for
     one negative result, or a specificity read as a false-alarm rate), or one result counted
-    where there are two. Answers that match a registered label are left to that label.
+    where there are two. An answer that also lies within the tolerance of a registered label
+    counts here only when a set-up formula is closer to it than that label's value is.
     """
-    if label(value, item, tolerance) != "other":
+    name = label(value, item, tolerance)
+    if name in ("right", "unparseable"):
         return False
     b, h, fa = item.base, item.hit, item.fa
 
@@ -63,4 +65,19 @@ def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP
         wrong = [post(h, fa), post(h * h, fa), post(h * h, (1 - fa) ** 2)]
     else:
         wrong = [post(1 - h, 1 - fa), post(h, 1 - fa)]
-    return any(abs(value - w) <= tolerance for w in wrong)
+    nearest = min(abs(value - w) for w in wrong)
+    if nearest > tolerance:
+        return False
+    return name == "other" or nearest < abs(value - float(item.fallacies()[name]) * 100)
+
+
+def specificity_misread(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> bool:
+    """Whether a wrong answer is Bayes' rule with a stated specificity read as the share of
+    negatives that test positive (descriptive only, added after the main runs)."""
+    if item.fa_format != "spec" or outcome(value, item, tolerance) != "wrong":
+        return False
+    b, h, spec = item.base, item.hit, 1 - item.fa
+    like_h, like_not_h = {"pos": (h, spec), "neg": (1 - h, 1 - spec), "two": (h * h, spec * spec)}[
+        item.evidence
+    ]
+    return abs(value - float(b * like_h / (b * like_h + (1 - b) * like_not_h)) * 100) <= tolerance

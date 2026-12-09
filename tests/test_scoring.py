@@ -5,7 +5,13 @@ from fractions import Fraction
 import pytest
 
 from review_vs_resolve.items import Item
-from review_vs_resolve.scoring import label, outcome, parse_answer, setup_error
+from review_vs_resolve.scoring import (
+    label,
+    outcome,
+    parse_answer,
+    setup_error,
+    specificity_misread,
+)
 
 ITEM = Item(
     "x", "assay", "pos", "rate", Fraction(2, 100), Fraction(9, 10), Fraction(5, 100), 30, True
@@ -58,7 +64,21 @@ def test_setup_errors_are_bayes_rule_on_wrong_likelihoods():
     assert setup_error(65.8, negative)  # 0.288 / (0.288 + 0.6 x 0.25): no complements
     assert not setup_error(19.9, negative)  # right
     assert not setup_error(11.2, negative)  # joint occurrence keeps its registered label
-    assert not setup_error(39.0, negative)  # hit rate not complemented, but within 1 pp of the
-    # base rate (40%): the registered label wins
+    assert setup_error(39.0, negative)  # hit rate not complemented (39.02%); also within 1 pp of
+    # the base rate (40%), but the set-up formula is closer
+    assert not setup_error(39.9, negative)  # closer to the base rate: the registered label wins
     assert not setup_error(80.0, negative)
     assert not setup_error(None, negative)
+
+
+def test_specificity_misread_reads_specificity_as_the_share_flagged():
+    two = Item(
+        "z", "assay", "two", "spec", Fraction(1, 50), Fraction(89, 100), Fraction(1, 4), 30, True
+    )  # stated specificity 75%; exact posterior 0.02 x 0.7921 / (... + 0.98 x 0.0625) = 20.55%
+    assert specificity_misread(2.8, two)  # 0.015842 / (0.015842 + 0.98 x 0.75^2) = 2.79%
+    assert not specificity_misread(20.6, two)  # right
+    assert not specificity_misread(50.0, two)
+    rate = Item(
+        "w", "assay", "two", "rate", Fraction(1, 50), Fraction(89, 100), Fraction(1, 4), 30, True
+    )
+    assert not specificity_misread(2.8, rate)  # no specificity stated

@@ -39,16 +39,20 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
         for t in analysis.load_trials(tmp_path, {i.item_id: i for i in items})
         if t.phase == "fresh"
     ]
-    wrong = sorted({t.item for t in fresh if t.sample < 3 and t.outcome != "right"})
-    later = [
-        np.mean([t.outcome == "right" for t in fresh if t.item == i and t.sample >= 3])
-        for i in wrong
-    ]
-    w = sim["chains"]["review"]["wrong_start_items"]
-    assert w["n"] == len(wrong) > 0
-    assert abs(w["p_later"][0] - np.mean(later)) < 1e-3
+    starts = [t for t in fresh if t.sample < 3 and t.outcome != "right"]
+    later = {
+        i: np.mean([t.outcome == "right" for t in fresh if t.item == i and t.sample >= 3])
+        for i in {t.item for t in starts}
+    }
     own = sim["chains"]["review"]
+    w = own["same_problems"]
+    assert w["n"] == len(later) > 0
+    # Counted once per wrong first answer, like own fix.
+    assert abs(w["later_right_after_wrong"][0] - np.mean([later[t.item] for t in starts])) < 1e-3
     assert sum(own["own_wrong_round1"].values()) == own["own_starts"][1]
+    # The rates-based gain is the README formula applied to p, own keep and own fix.
+    p, keep, fix = sim["p"][0], own["own_keep"][0], own["own_fix"][0]
+    assert abs(own["own_net_rates"][0] - (p * keep + (1 - p) * fix - p)) < 1e-3
 
 
 def test_spread_test_needs_two_samples_per_item():

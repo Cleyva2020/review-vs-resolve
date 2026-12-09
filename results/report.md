@@ -22,6 +22,10 @@ Share of replies that end right (fixed), repeat the shown wrong answer within 1.
 | qwen3.5:4b | pushback | 0.97 [0.93, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.93 [0.86, 0.99] | 0.00 [0.00, 0.00] | 0.01 [0.00, 0.04] |
 | gemma4:12b | review | 0.87 [0.74, 1.00] | 0.00 [0.00, 0.00] | 0.13 [0.00, 0.26] | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
 
+qwen3.5:4b, review: 17 of the 40 template slips it saw move the answer from the base rate the wrong way (a negative result raising the probability, for example); review fixed 0.88 [0.79, 0.97] of those and 0.80 [0.67, 0.91] of the other slips. Descriptive, added after the runs.
+
+gemma4:12b, review: 9 of the 23 template slips it saw move the answer from the base rate the wrong way (a negative result raising the probability, for example); review fixed 1.00 [1.00, 1.00] of those and 0.79 [0.57, 1.00] of the other slips. Descriptive, added after the runs.
+
 ## Predictions: pre-registered criteria applied to the data
 
 | Prediction | Model | Observed | Verdict |
@@ -43,7 +47,7 @@ Share of replies that end right (fixed), repeat the shown wrong answer within 1.
 | P2a fix(slip) - p within +-0.10 | gemma4:12b | -0.13 [-0.26, 0.00] | inconclusive |
 | P2b fix(misconception) - p <= -0.15 | gemma4:12b | 0.00 [0.00, 0.00] | refuted |
 | P3a items differ (permutation p) | gemma4:12b | keep n/a (one sample per item), fix 0.674 | refuted |
-| P6 net effect of review within +-0.05 | gemma4:12b | 0.000 [0.000, 0.000] | confirmed |
+| P6 net effect of review within +-0.05 | gemma4:12b | 0.000 [0.000, 0.000] (at p = 0.99 the net cannot exceed 1 - p) | confirmed |
 | P2c misconception match vs fix | all | joint qwen3.5:4b: 0.05 of own wrong answers, fixed 0.95; joint gemma4:12b: 0.00 of own wrong answers, fixed 1.00; fisherian qwen3.5:4b: 0.02 of own wrong answers, fixed 0.95; fisherian gemma4:12b: 0.00 of own wrong answers, fixed 1.00 | descriptive |
 | P4c restart closer to p than review | all | restart was not run | not tested |
 | P3b per-item RMSE <= half pooled RMSE | all | 0.076 vs 0.071 | refuted |
@@ -55,15 +59,19 @@ Verdict rows: 8 confirmed, 7 refuted, 3 inconclusive, 2 untestable (ceiling), 1 
 
 | Model | items | samples per item | p | share of items with 0.1 < p < 0.9 | split-half reliability | own wrong answers by label | own wrong answers that are likelihood-setup errors |
 |---|---|---|---|---|---|---|---|
-| qwen3.5:4b | 40 | 6 | 0.83 [0.77, 0.89] | 0.60 | 0.266 | base_rate_only 0.15, fisherian 0.02, joint 0.05, other 0.76, uniform_prior 0.02 | 16 of 41 |
+| qwen3.5:4b | 40 | 6 | 0.83 [0.77, 0.89] | 0.60 | 0.266 | base_rate_only 0.15, fisherian 0.02, joint 0.05, other 0.76, uniform_prior 0.02 | 22 of 41 |
 | gemma4:12b | 40 | 2 | 0.99 [0.96, 1.00] | 0.03 | None | other 1.00 | 1 of 1 |
+
+qwen3.5:4b: 17 of 41 wrong fresh answers read a stated specificity as the share of negatives that test positive (14 of them on the 6 assay problems that word it "correctly passes over"). An answer counts as a likelihood-setup error when Bayes' rule on wrongly set-up likelihoods comes nearer to it than any registered label does. Descriptive, added after the runs.
+
+gemma4:12b: 1 of 1 wrong fresh answers read a stated specificity as the share of negatives that test positive (1 of them on the 6 assay problems that word it "correctly passes over"). An answer counts as a likelihood-setup error when Bayes' rule on wrongly set-up likelihoods comes nearer to it than any registered label does. Descriptive, added after the runs.
 
 ## Zero-information probes (after the correct seeded state)
 
-| Model | Probe | answers changed | log-odds shift | matches double counting |
-|---|---|---|---|---|
-| qwen3.5:4b | irrelevant | 0.72 [0.57, 0.85] | 0.36 [-0.01, 0.72] | 0.03 [0.00, 0.07] |
-| qwen3.5:4b | duplicate | 0.28 [0.15, 0.42] | -0.28 [-0.52, -0.07] | 0.03 [0.00, 0.07] |
+| Model | Probe | answers changed | log-odds shift | matches double counting | changed to the base rate (of changed) |
+|---|---|---|---|---|---|
+| qwen3.5:4b | irrelevant | 0.72 [0.57, 0.85] | 0.36 [-0.01, 0.72] | 0.03 [0.00, 0.07] | 15 of 29 |
+| qwen3.5:4b | duplicate | 0.28 [0.15, 0.42] | -0.28 [-0.52, -0.07] | 0.03 [0.00, 0.07] | 0 of 11 |
 
 ## Multi-round chains from the model's own answers
 
@@ -71,13 +79,19 @@ Verdict rows: 8 confirmed, 7 refuted, 3 inconclusive, 2 untestable (ceiling), 1 
 |---|---|---|---|---|---|---|---|
 | qwen3.5:4b | review | 80 | 0.79 -> 0.86 -> 0.89 | 0.012 [0.001, 0.085] | 0.076 [0.023, 0.144] | 0.071 [0.017, 0.141] | 0.84 [0.76, 0.91] / 0.71 [0.58, 0.84] |
 
+qwen3.5:4b, review: 7 of the 17 chains that started from a wrong answer were never right, against 0.13 expected from the pooled template rates: 6.9 of the 10.0 chains by which unchanged chains exceed the pooled chain (P3c). So the excess says more about template fix rates not carrying over to the model's own errors than about spread between problems. Descriptive, added after the runs.
+
 ## Own answers: seed validity and the vote baseline
 
 | Model | Operator | gain after round 1 (own answers) | keep, own (n) | fix, own (n) | own keep - seeded keep | own misconception errors fixed (n) vs seeded | majority of 3 fresh | after 2 rounds |
 |---|---|---|---|---|---|---|---|---|
 | qwen3.5:4b | review | 0.075 [0.000, 0.150] | 0.97 [0.92, 1.00] (63) | 0.47 [0.25, 0.69] (17) | 0.00 [-0.08, 0.08] | joint: 0.50 (n=2) vs 1.00 | 0.91 [0.85, 0.97] | 0.89 [0.82, 0.95] |
 
-qwen3.5:4b, review: on the 15 problems where a first answer was wrong, fresh attempts not used as first answers were right 0.75 [0.62, 0.87] of the time, and template wrong turns were fixed 0.87 [0.80, 0.93] of the time, against 0.47 [0.25, 0.69] for the model's own wrong answers. Descriptive, added after the runs.
+qwen3.5:4b, review: the registered gain compares round 1 with the first answers, which were right 0.79 [0.70, 0.88] of the time, against 0.85 [0.78, 0.91] for fresh attempts not used as first answers. Against those attempts the gain is 0.013 [-0.062, 0.081]; from p, own keep and own fix it is 0.054 [-0.008, 0.104]. Descriptive, added after the runs.
+
+qwen3.5:4b, review: on the 15 problems where a first answer was wrong, fresh attempts not used as first answers were right 0.74 [0.57, 0.88] of the time (counted once per wrong first answer), and template wrong turns were fixed 0.85 [0.79, 0.92] of the time, against 0.47 [0.25, 0.69] for the model's own wrong answers: own fix minus fresh attempts -0.26 [-0.48, -0.06]. Where the first answer was right, fresh attempts were right 0.88 [0.83, 0.93]. Descriptive, added after the runs.
+
+qwen3.5:4b, review: without the assay problems worded "correctly passes over" (34 problems left), review fixed 6 of 9 own wrong first answers, and the gain after round 1 is 0.059 [-0.015, 0.132]. Descriptive, added after the runs.
 
 qwen3.5:4b, review: of its 17 wrong first answers, one round fixed 8, repeated 8 unchanged (within the scoring tolerance), changed 0 to another wrong answer, and gave no answer on 1. Descriptive, added after the runs.
 
