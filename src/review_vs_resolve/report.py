@@ -33,6 +33,10 @@ def ci(values: np.ndarray) -> list[float]:
     return [round(v, 4) for v in stats.mean_ci(values)]
 
 
+def no_answer(t: stats.Trial) -> bool:
+    return t.outcome == "unparseable"
+
+
 def operator_arrays(
     trials: list[stats.Trial], ids: list[str], model: str, op: str, items: dict | None = None
 ) -> dict:
@@ -45,7 +49,7 @@ def operator_arrays(
         "fix_fisherian": rates["fisherian"],
         "fix_misconception": (rates["joint"] + rates["fisherian"]) / 2,
         "fix": (rates["slip"] + rates["joint"] + rates["fisherian"]) / 3,
-        "unparseable": stats.per_item(trials, ids, lambda t: t.outcome == "unparseable", **where),
+        "unparseable": stats.per_item(trials, ids, no_answer, **where),
     }
     if items:  # a wrong answer that is not fixed: repeated as shown, or replaced by another?
         shown = {i: {s: float(v) * 100 for s, v in items[i].seeded().items()} for i in ids}
@@ -57,6 +61,9 @@ def operator_arrays(
         rep = {s: stats.per_item(trials, ids, repeated, state=s, **where) for s in SEEDED_WRONG}
         arrays["repeat_slip"] = rep["slip"]
         arrays["repeat_misconception"] = (rep["joint"] + rep["fisherian"]) / 2
+        cut = {s: stats.per_item(trials, ids, no_answer, state=s, **where) for s in SEEDED_WRONG}
+        arrays["no_answer_slip"] = cut["slip"]
+        arrays["no_answer_misconception"] = (cut["joint"] + cut["fisherian"]) / 2
     return arrays
 
 
@@ -443,19 +450,21 @@ def tables(summary: dict) -> str:
         "",
         "## What happens to a shown wrong answer (descriptive)",
         "",
-        "Share of replies that end right (fixed) or repeat the shown wrong answer within 1.0 pp "
-        "(repeated); the rest give some other answer.",
+        "Share of replies that end right (fixed), repeat the shown wrong answer within 1.0 pp "
+        "(repeated), or give no answer (cut off at the token limit or without an answer tag); "
+        "the rest give some other wrong answer.",
         "",
-        "| Model | Operator | slip: fixed | slip: repeated | misconception: fixed "
-        "| misconception: repeated |",
-        "|---|---|---|---|---|---|",
+        "| Model | Operator | slip: fixed | slip: repeated | slip: no answer "
+        "| misconception: fixed | misconception: repeated | misconception: no answer |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for m, s in summary["models"].items():
         for op, r in s["ops"].items():
             if "repeat_slip" in r:
                 lines.append(
                     f"| {m} | {op} | {fmt(r['fix_slip'])} | {fmt(r['repeat_slip'])} | "
-                    f"{fmt(r['fix_misconception'])} | {fmt(r['repeat_misconception'])} |"
+                    f"{fmt(r['no_answer_slip'])} | {fmt(r['fix_misconception'])} | "
+                    f"{fmt(r['repeat_misconception'])} | {fmt(r['no_answer_misconception'])} |"
                 )
     lines += [
         "",
