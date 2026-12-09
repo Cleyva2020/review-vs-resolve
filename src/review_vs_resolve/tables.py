@@ -134,6 +134,9 @@ def chain_table(summary: dict) -> list[str]:
         "",
         "## Multi-round chains from the model's own answers",
         "",
+        "![Share right by round on the model's own answers, against the three chain "
+        "predictions](../figures/rounds.png)",
+        "",
         "| Model | Operator | chains | observed accuracy by round | RMSE A (pooled, round 1) "
         "| RMSE B (per item) | RMSE C (pooled) | never changed: observed / pooled chain |",
         "|---|---|---|---|---|---|---|---|",

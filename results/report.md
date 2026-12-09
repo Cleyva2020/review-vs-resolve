@@ -75,6 +75,8 @@ gemma4:12b: 1 of 1 wrong fresh answers read a stated specificity as the share of
 
 ## Multi-round chains from the model's own answers
 
+![Share right by round on the model's own answers, against the three chain predictions](../figures/rounds.png)
+
 | Model | Operator | chains | observed accuracy by round | RMSE A (pooled, round 1) | RMSE B (per item) | RMSE C (pooled) | never changed: observed / pooled chain |
 |---|---|---|---|---|---|---|---|
 | qwen3.5:4b | review | 80 | 0.79 -> 0.86 -> 0.89 | 0.012 [0.001, 0.085] | 0.076 [0.023, 0.144] | 0.071 [0.017, 0.141] | 0.84 [0.76, 0.91] / 0.71 [0.58, 0.84] |
