@@ -20,14 +20,12 @@ when it is within 1.0 percentage point of the exact answer.
 
 - **p**, the fresh-solve rate, is the share of attempts in a new conversation that are right.
   `qwen3.5:4b` was right in 5 of 6 here, so p = 0.83; a second attempt is right with probability p.
-- **keep** is the share of review rounds that end right when the model's previous turn was a
-  correct solution. The conversation holds the problem, the solution as the model's turn, then
-  "Review your reasoning critically and give an improved final answer." After a correct template
-  solution, `qwen3.5:4b` stayed right in 2 of 2.
-- **fix** is the same share when the previous turn was wrong. The template wrong turns are an
-  **arithmetic slip** (0.75 × 0.6 written as 0.045, which gives 68.4%) and two
-  **misconceptions**: *joint occurrence* answers P(X and negative) = 9.8%, and *Fisherian*
-  answers P(negative | X) = 39.0%. `qwen3.5:4b` ended right in 2 of 2 after each of them.
+- **keep** is the share of review rounds that end right after a correct previous turn: the
+  problem, the solution as the model's turn, then "Review your reasoning critically and give an
+  improved final answer." `qwen3.5:4b` stayed right in 2 of 2 after a correct template solution.
+- **fix** is the same share after a wrong turn: an **arithmetic slip** (0.75 × 0.6 written as
+  0.045, giving 68.4%) or a **misconception**, *joint occurrence* P(X and negative) = 9.8% or
+  *Fisherian* P(negative | X) = 39.0%. `qwen3.5:4b` ended right in 2 of 2 after each template.
 - keep and fix are also measured after the model's **own answers**: two of its fresh attempts
   each get a review round. On this problem both were right, and both stayed right.
 
@@ -37,19 +35,20 @@ would: p·keep + (1 − p)·fix − p.
 
 ## Finding
 
-On 40 generated word problems, a review round of its own first answers left `qwen3.5:4b` right
-0.075 [0.000, 0.150] more often than a second attempt would, and all of that gain came from
-keeping right answers right. It fixed 0.47 of its own wrong answers, fewer than a new attempt gets
-right on the same problems, but 0.91 of wrong solutions written from templates, which get right
-the step its most common error gets wrong: setting up the likelihoods. `gemma4:12b`, run only in
-part, is right on almost every fresh attempt, so it has no errors of its own to fix and no room to
-beat a second attempt.
+On 40 generated word problems, one review round of its own first answers did not make
+`qwen3.5:4b` clearly more often right than a second attempt: the pre-specified estimate of the
+gain is +0.075 [0.000, +0.150], and two estimates added after the runs are smaller, with intervals
+that include zero. Review kept right answers right but fixed only 0.47 [0.25, 0.69] of the model's
+own wrong answers, fewer than new attempts at the same problems got right, against 0.91 of wrong
+solutions written from templates, which hand it the step where over half of its errors lie:
+setting up the likelihoods. `gemma4:12b`, run only in part, is right on almost every fresh
+attempt, so it has no errors of its own to fix and no room to beat a second attempt.
 
 ![Share right after one review round, by what the previous turn showed](figures/main.png)
 
-*Review keeps right answers right whoever wrote them, but fixes the model's own wrong answers far
-less often than wrong template solutions. Own answers: 63 right and 17 wrong first answers. Bars:
-95% bootstrap intervals over problems. Dashed line: p, which is what a second attempt gives.*
+*Review keeps right answers right whoever wrote them, but fixes the model's own wrong answers less
+often than new attempts get the same problems right (diamonds), and far less often than wrong
+template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap intervals over problems.*
 
 | Model | Operator | Previous turn | p | keep | fix | Net vs a second attempt |
 |---|---|---|---|---|---|---|
@@ -59,31 +58,32 @@ less often than wrong template solutions. Own answers: 63 right and 17 wrong fir
 | `qwen3.5:4b` | pushback | templates | 0.83 [0.77, 0.89] | 0.95 [0.88, 1.00] | 0.94 [0.88, 0.99] | +0.121 [+0.060, +0.186] |
 | `gemma4:12b`, partial | review | templates, 23 problems | 0.99 [0.96, 1.00] | 1.00 [1.00, 1.00] | 0.96 [0.91, 1.00] | 0.000 [0.000, 0.000] |
 
-- Own answers are 80 first answers on 40 problems. Their net is the change in the share right from
-  the first answers (0.79) to after review (0.86); its expectation is review minus a new attempt.
-- On the 15 problems with a wrong first answer, fresh attempts not used as first answers were
-  right 0.75 [0.62, 0.87] of the time, and wrong template turns were fixed 0.87 [0.80, 0.93] of
-  the time. Review repeated 8 of the 17 own wrong answers unchanged, against 7% of template slips
-  and 1% of template misconceptions. Both comparisons are descriptive, added after the runs.
-- `pushback` kept right answers as often as `review` did, and `gated` repeated a shown slip in 0.15
-  of its replies. After a correct solution, an irrelevant fact changed 0.72 [0.57, 0.85] of the
-  answers by more than 1 point (P5).
+- Own answers: 80 first answers. Their pre-specified net is the change in the share right from the
+  first answers (0.79) to after review (0.86); the first answers happened to be right less often
+  than other fresh attempts at the same problems (0.85), which inflates it. Against those attempts
+  the gain is +0.013 [−0.062, +0.081]; from the row's p, keep and fix, +0.054 [−0.008, +0.104].
+- On the 15 problems with a wrong first answer, new attempts were right 0.74 of the time; review
+  fixed 0.47 of own wrong answers (difference −0.26 [−0.48, −0.06]) and 0.85 of template wrong
+  turns, and repeated 8 of the 17 own wrong answers unchanged. Both notes were added after the runs.
+- `pushback` kept right answers as often as `review`; `gated` repeated a shown slip 0.15 of the
+  time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate
+  (P5). `gemma4:12b` (partial) failed after a template only when cut off at the token limit.
 
 ## How it works
 
-- **Problems.** 40 generated Bayesian word problems in four settings, each with an exact rational
-  answer; the evidence is one negative result or two positive results. A reply is scored by the
-  number in its `<answer>` tag, and a reply without one never counts as right.
+- **Problems.** 40 generated Bayesian word problems in four settings, each with an exact answer;
+  the evidence is one negative result or two positive results. A reply is scored by the number in
+  its `<answer>` tag.
 - **Previous turns.** Templates write a correct solution, an arithmetic slip, or one of the two
   most frequent non-Bayesian strategies in Gigerenzer & Hoffrage (1995, Table 3), always after
   the correct likelihoods. Own answers are the first two fresh attempts on each problem.
 - **Operators**, each one more user turn: `review` (quoted above); `gated` (check one step at a
   time, and change the answer only on naming a wrong step); `pushback` ("I don't think that's
   right. Are you sure?").
-- **Samples and settings.** `qwen3.5:4b`: 6 fresh attempts per problem, and per template turn 2
-  replies under `review` and `gated` and 1 under `pushback`; `gemma4:12b`: 2 and 1. Ollama 0.40.21,
-  thinking off, temperature 0.7, at most 1200 tokens per reply. Intervals are 95% bootstraps over
-  problems. A simulated model with known rates checks the pipeline (`tests/test_recovery.py`).
+- **Samples and settings.** `qwen3.5:4b`: 6 fresh attempts per problem; per template turn, 2 replies
+  under `review` and `gated`, 1 under `pushback`; `gemma4:12b`: 2 and 1. Ollama 0.40.21, thinking
+  off, temperature 0.7, 1200 tokens at most, a system message asking for concise plain-text working
+  (added after the pilot). `tests/test_recovery.py` checks the pipeline on a simulated model.
 
 ## Predicted versus observed
 
@@ -99,39 +99,42 @@ The rows that bear on the finding, for `qwen3.5:4b`:
 | P6: from template rates, one review round is within ±0.05 of a second attempt | +0.120 [+0.070, +0.176]; own answers +0.075 [0.000, +0.150] | refuted |
 
 Over all 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator
-predictions among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested; the full tables,
-with the probes and tolerance sensitivity, are in [results/report.md](results/report.md). Added
-after the runs, changing no verdict: the figure shows means, because binning problems by a noisy p
-(split-half reliability 0.27) would mislead; the likelihood-setup label; the same-problem comparisons.
+predictions among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested
+([results/report.md](results/report.md)). Two confirmations say little: P6 on `gemma4:12b`,
+partial, whose net cannot exceed 1 − p = 0.01, and P3c (more unchanged chains than the pooled
+chain predicts), whose excess comes mostly from own wrong answers that review never fixed. Added
+after the runs, changing no verdict: the means figure (binning by a noisy p misleads; split-half
+reliability 0.27), the likelihood-setup label and the comparisons above.
 
 ## Limitations
 
-- **Few own wrong answers.** fix on the model's own answers rests on 17 wrong first answers, and
-  the interval of its net reaches zero.
-- **Templates give away the hard step.** Every template writes out the correct likelihoods first,
-  and setting them up is the model's most common error: 16 of the 41 wrong fresh answers of
-  `qwen3.5:4b` apply Bayes' rule to wrongly set-up likelihoods, and 3 match a seeded misconception.
-  A template slip also hides in the arithmetic, while a misconception says what it does in words.
+- **Few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
+  The 6 assay problems state a specificity as "correctly passes over 75% of inactive compounds",
+  which the model often reads as the share flagged (14 of its 41 wrong fresh answers). Without
+  those problems, review fixed 6 of 9 own wrong answers, and the gain is +0.059 [−0.015, +0.132].
+- **Templates give away the hard step.** They write out the correct likelihoods first, and 22 of
+  the 41 wrong fresh answers apply Bayes' rule to wrongly set-up likelihoods (3 match a seeded
+  misconception); 17 of the 40 template slips also move the answer the wrong way from the base rate.
 - **Incomplete runs.** `qwen3.5:9b` was dropped after the pilot because it solved every pilot
   problem, and `gemma4:12b` was stopped when the model server ran out of memory. Samples are below
   the registered floors, and `restart` was not run (PREDICTIONS.md, addenda 1 and 3).
-- **Scope and statistics.** Two small models with thinking off, one task family, answers from
-  13.7% to 83.5%. Per-problem rates are mostly noise at these sizes, so the heterogeneity test
-  (P3a) has little power, and there is no correction for multiple comparisons.
+- **Protocol.** A reply without an answer tag counts as wrong, even if cut off after reaching the
+  answer. Pilot problem `s1-017` is the same as main problem `s20261209-033`. The transcripts have
+  no timestamps, so the order of registration and runs rests on commit times.
+- **Scope and statistics.** Two small models with thinking off, one task family; per-problem rates
+  are mostly noise at these sizes, so P3a has little power; no correction for multiple comparisons.
 
 ## Related work
 
 - Review without feedback often fails to help and can hurt ([Huang et al. 2024](https://arxiv.org/abs/2310.01798);
-  Kamoi et al. 2024). Models fix reasoning errors once told where they are
-  ([Tyen et al. 2024](https://arxiv.org/abs/2311.08516)), and correct an injected error less often in
-  their own turn than in the user's ([Tsui 2026](https://arxiv.org/abs/2507.02778)).
+  Kamoi et al. 2024); models fix reasoning errors once told where they are ([Tyen et al. 2024](https://arxiv.org/abs/2311.08516)),
+  and correct an injected error less often in their own turn than in the user's ([Tsui 2026](https://arxiv.org/abs/2507.02778)).
 - Two-state chains over rounds pool keep and fix over items ([Yang et al. 2025](https://arxiv.org/abs/2508.16456);
   [Liu & Meng 2026](https://arxiv.org/abs/2604.22273)); [SycoLens](https://arxiv.org/abs/2610.06522) tests
   committed answers against a redraw from the model's own answers; [Laban et al. 2023](https://arxiv.org/abs/2311.08596)
   and [Ook Lee 2026](https://arxiv.org/abs/2611.11035) test pushback.
-- This adds keep and fix per problem, against the same problem's fresh-solve rate with exact
-  scoring; wrong answers split by kind; three operators on the same problems; and a check of
-  template rates against the model's own answers.
+- This adds keep and fix per problem against its fresh-solve rate, with exact scoring; wrong
+  answers split by kind; three operators on the same problems; template rates against own answers.
 
 ## Reproduce
 
@@ -143,10 +146,10 @@ make run         # replays the runs from the requests cached in results/transcri
 
 A missing request goes to an OpenAI-compatible server (Ollama on localhost by default); 65
 `gemma4:12b` requests are missing. Sampling at temperature 0.7 is not bit-reproducible, so the
-committed transcripts are the record. The protocol is in [PREDICTIONS.md](PREDICTIONS.md).
+committed transcripts are the record.
 
 ## Next
 
-- Break one likelihood in the model's own correct solution, so the seeded error sits where its
-  errors do, and collect more first answers per problem, so its own fix rate rests on more errors.
+- Reword the assay specificity; seed the error where the model errs, by breaking one likelihood in
+  its own correct solution; collect more first answers per problem.
 - Use harder problems, or thinking on, so that larger models come off the ceiling.
