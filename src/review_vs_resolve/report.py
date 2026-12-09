@@ -698,7 +698,7 @@ def figure_rounds(summary: dict, path: Path) -> bool:
     fig, axes = plt.subplots(
         len(ops),
         len(models),
-        figsize=(3.4 * len(models), 3.0 * len(ops)),
+        figsize=(max(4.8, 3.4 * len(models)), 3.0 * len(ops)),
         sharey=True,
         squeeze=False,
     )
@@ -720,17 +720,17 @@ def figure_rounds(summary: dict, path: Path) -> bool:
         ax.grid(color="#e6e6e6", lw=0.6)
     for row in axes:
         row[0].set_ylabel("share right", color=INK)
+    fig.tight_layout()
     handles, names = axes[0, 0].get_legend_handles_labels()
     fig.legend(
         handles,
         names,
-        loc="lower center",
-        ncol=4,
+        loc="upper center",
+        ncol=2 if len(models) == 1 else 4,
         frameon=False,
         fontsize=8.5,
-        bbox_to_anchor=(0.5, -0.04),
+        bbox_to_anchor=(0.5, 0.0),
     )
-    fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return True
