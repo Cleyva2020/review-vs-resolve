@@ -416,7 +416,7 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
                 (
                     "P4b gated: keep +0.03, fix -0.05 vs review",
                     m,
-                    f"keep {fmt(gk)}; fix {fmt(gf)}",
+                    f"keep {fmt(gk, 3)}; fix {fmt(gf, 3)}",
                     v,
                 )
             )
