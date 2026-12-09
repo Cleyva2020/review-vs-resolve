@@ -131,9 +131,9 @@ p misleads; split-half reliability 0.27), the likelihood-setup label, the compar
   Kamoi et al. 2024); models fix reasoning errors once told where they are ([Tyen et al. 2024](https://arxiv.org/abs/2311.08516)),
   and correct an injected error less often in their own turn than in the user's ([Tsui 2026](https://arxiv.org/abs/2507.02778)).
 - Two-state chains over rounds pool keep and fix over items ([Yang et al. 2025](https://arxiv.org/abs/2508.16456);
-  [Liu & Meng 2026](https://arxiv.org/abs/2604.22273)); [SycoLens](https://arxiv.org/abs/2610.06522) tests
-  committed answers against a redraw from the model's own answers; [Laban et al. 2023](https://arxiv.org/abs/2311.08596)
-  and [Ook Lee 2026](https://arxiv.org/abs/2611.11035) test pushback.
+  [Liu & Meng 2026](https://arxiv.org/abs/2604.22273)); [Huang & Zhang 2026](https://arxiv.org/abs/2610.06522) replay a
+  committed answer with and without a scripted user line, and take a memoryless redraw from the
+  model's own answers as the reference for how sticky that answer is; [Laban et al. 2023](https://arxiv.org/abs/2311.08596) and [Lee 2026](https://arxiv.org/abs/2611.11035) test pushback.
 - This adds keep and fix per problem against its fresh-solve rate, with exact scoring; wrong
   answers split by kind; three operators on the same problems; template rates against own answers.
 
