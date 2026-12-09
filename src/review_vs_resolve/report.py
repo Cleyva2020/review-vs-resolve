@@ -394,8 +394,11 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
             lambda x, lo, hi: lo >= -0.05 and hi <= 0.05,
             lambda x, lo, hi: lo > 0.05 or hi < -0.05,
         )
-        rows.append(("P6 net effect of review within +-0.05", m, fmt(g, 3), v))
         chain = s["chains"].get("review")
+        shown = fmt(g, 3)
+        if chain:
+            shown += f"; own answers {fmt(chain['own_net_round1'], 3)}"
+        rows.append(("P6 net effect of review within +-0.05", m, shown, v))
         if chain:
             g = chain["own_keep_minus_seeded_keep"]
             v = judge(
@@ -562,26 +565,32 @@ def tables(summary: dict) -> str:
 
 ROWS = (
     ("p", "fresh attempt (p)", INK),
-    ("keep", "review after a correct answer (keep)", SERIES["keep"]),
-    ("fix_slip", "review after an arithmetic slip (fix)", SERIES["fix_slip"]),
-    ("fix_misconception", "review after a misconception (fix)", SERIES["fix_misconception"]),
-    ("after_one_round", "review after its own answer, predicted", OWN),
-    ("own", "review after its own answer, observed", OWN),
+    ("keep", "review after a correct template solution (keep)", SERIES["keep"]),
+    ("fix_slip", "review after a template arithmetic slip (fix)", SERIES["fix_slip"]),
+    (
+        "fix_misconception",
+        "review after a template misconception (fix)",
+        SERIES["fix_misconception"],
+    ),
+    ("own_keep", "review after its own right answer (keep)", SERIES["keep"]),
+    ("own_fix", "review after its own wrong answer (fix)", OWN),
 )
 
 
 def figure_main(summary: dict, path: Path) -> bool:
     """Main figure: share right after one review round, by what the previous turn showed.
 
-    Means over items with 95% bootstrap intervals. Items are not binned by p: with a handful of
-    fresh samples per item, binning by p mostly sorts items by sampling noise, which would put
-    low bins above the diagonal and high bins below it under any operator.
+    Template rows are means over items; own-answer rows pool the model's own first answers
+    (multi-round chains, round 1) within items. Both carry 95% bootstrap intervals over items.
+    Items are not binned by p: with a handful of fresh samples per item, binning by p mostly
+    sorts items by sampling noise, which would put low bins above the diagonal and high bins
+    below it under any operator.
     """
     models = [m for m, s in summary["models"].items() if "review" in s["ops"]]
     if not models:
         return False
     fig, axes = plt.subplots(
-        1, len(models), figsize=(2.9 * len(models) + 2.4, 2.9), sharey=True, squeeze=False
+        1, len(models), figsize=(3.1 * len(models) + 2.6, 3.1), sharey=True, squeeze=False
     )
     lows = []
     for ax, m in zip(axes[0], models, strict=True):
@@ -589,8 +598,9 @@ def figure_main(summary: dict, path: Path) -> bool:
         chain = s["chains"].get("review")
         values = {
             "p": s["p"],
-            **{k: s["ops"]["review"][k] for k, *_ in ROWS[1:5]},
-            "own": chain["accuracy"][1] if chain else None,
+            **{k: s["ops"]["review"][k] for k, *_ in ROWS[1:4]},
+            "own_keep": chain["own_keep"] if chain else None,
+            "own_fix": chain["own_fix"] if chain else None,
         }
         ax.axvline(s["p"][0], color=MUTED, ls="--", lw=1)
         ax.axhline(3.5, color="#e6e6e6", lw=0.8)
@@ -601,11 +611,12 @@ def figure_main(summary: dict, path: Path) -> bool:
                 continue
             lows.append(v[1])
             err = [[v[0] - v[1]], [v[2] - v[0]]]
-            marker = "D" if key == "after_one_round" else "o"
-            ax.errorbar(v[0], y, xerr=err, fmt=marker, color=color, ms=7, lw=2, capsize=0)
+            ax.errorbar(v[0], y, xerr=err, fmt="o", color=color, ms=7, lw=2, capsize=0)
         n = s["ops"]["review"]["n_items"]
-        size = f"{n} problems" if n == s["n_items"] else f"{s['n_items']} fresh, {n} reviewed"
-        ax.set_title(f"{m}: {size}", color=INK, fontsize=10)
+        size = f"{n} problems"
+        if n != s["n_items"]:
+            size = f"partial, {s['n_items']} fresh, {n} reviewed"
+        ax.set_title(f"{m}\n{size}", color=INK, fontsize=10)
         ax.set_xlabel("share of answers right", color=INK, fontsize=9)
         ax.grid(axis="x", color="#e6e6e6", lw=0.6)
         for side in ("top", "right"):
@@ -614,7 +625,7 @@ def figure_main(summary: dict, path: Path) -> bool:
     axes[0, 0].set_ylim(len(ROWS) - 0.4, -0.6)
     for ax in axes[0]:
         ax.set_xlim(min(0.5, np.floor(min(lows) * 10) / 10), 1.03)
-    fig.tight_layout()
+    fig.tight_layout(w_pad=2.5)
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return True
