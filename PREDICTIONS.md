@@ -304,3 +304,23 @@ because round 1 alone is enough for P7 and for the net effect on the model's own
 - **P4(a), P4(b), P5 and P7** rest on `qwen3.5:4b` alone, and **P4(c)** is not tested.
 - **Split-half reliability of p and the vote baseline** are reported for `qwen3.5:4b` only.
   With K_f = 2, `gemma4:12b` has no triples to vote over.
+
+## Addendum 2: one more step if time allows
+
+Written while step 2 was running, before any of its replies had been read. Step 1 took 49
+minutes, not the estimated 65.
+
+**Rule.** If steps 1 to 4 finish before 16:30 local time, step 5 runs:
+
+| Step | Model | What | Samples | Requests |
+|---|---|---|---|---|
+| 5 | gemma4:12b | a second `review` sample on the four seeded states | K_s = 2 (adds sample 1) | 160 |
+
+**Why.** Step 5 brings the second model's `review` measurement closer to the registered floor.
+It also makes the P3(a) keep test possible on that model.
+
+**Expected cost.** About 40 minutes, for a total of about 4.2 hours of inference including the
+pilot.
+
+If step 5 does not start, everything reported for `gemma4:12b` uses K_s = 1, as planned in the
+first addendum.

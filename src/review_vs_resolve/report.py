@@ -2,7 +2,7 @@
 
     python -m review_vs_resolve.report --results results --figures figures
 
-Every number in the README comes from results/summary.json or results/tables.md, which this
+Every number in the README comes from results/summary.json or results/report.md, which this
 module regenerates without a model server.
 """
 
@@ -20,6 +20,7 @@ import numpy as np
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.items import SEEDED_WRONG
 from review_vs_resolve.run import load_items
+from review_vs_resolve.scoring import TOLERANCE_PP
 
 MODELS = ("qwen3.5:4b", "qwen3.5:9b", "gemma4:12b")
 OPS = ("review", "gated", "pushback", "restart")
@@ -32,10 +33,12 @@ def ci(values: np.ndarray) -> list[float]:
     return [round(v, 4) for v in stats.mean_ci(values)]
 
 
-def operator_arrays(trials: list[stats.Trial], ids: list[str], model: str, op: str) -> dict:
+def operator_arrays(
+    trials: list[stats.Trial], ids: list[str], model: str, op: str, items: dict | None = None
+) -> dict:
     where = {"model": model, "phase": "seeded", "op": op}
     rates = {s: stats.per_item(trials, ids, state=s, **where) for s in ("correct", *SEEDED_WRONG)}
-    return {
+    arrays = {
         "keep": rates["correct"],
         "fix_slip": rates["slip"],
         "fix_joint": rates["joint"],
@@ -44,6 +47,17 @@ def operator_arrays(trials: list[stats.Trial], ids: list[str], model: str, op: s
         "fix": (rates["slip"] + rates["joint"] + rates["fisherian"]) / 3,
         "unparseable": stats.per_item(trials, ids, lambda t: t.outcome == "unparseable", **where),
     }
+    if items:  # a wrong answer that is not fixed: repeated as shown, or replaced by another?
+        shown = {i: {s: float(v) * 100 for s, v in items[i].seeded().items()} for i in ids}
+
+        def repeated(t: stats.Trial) -> float:
+            gap = abs(t.value - shown[t.item][t.state]) if t.value is not None else np.inf
+            return float(gap <= TOLERANCE_PP)
+
+        rep = {s: stats.per_item(trials, ids, repeated, state=s, **where) for s in SEEDED_WRONG}
+        arrays["repeat_slip"] = rep["slip"]
+        arrays["repeat_misconception"] = (rep["joint"] + rep["fisherian"]) / 2
+    return arrays
 
 
 def outcomes(trials: list[stats.Trial], ids: list[str], **where: object) -> list[np.ndarray]:
@@ -53,6 +67,17 @@ def outcomes(trials: list[stats.Trial], ids: list[str], **where: object) -> list
         if t.item in by_item and all(getattr(t, k) == v for k, v in where.items()):
             by_item[t.item].append(float(t.right))
     return [np.array(v) for v in by_item.values()]
+
+
+def replicated_test(per_item: list[np.ndarray]) -> float | None:
+    """Permutation p-value for between-item spread, or None with one sample per item.
+
+    With a single 0/1 outcome per item the between-item variance is fixed by the overall rate,
+    so shuffling items cannot change it and the test has nothing to say.
+    """
+    if max(len(o) for o in per_item) < 2:
+        return None
+    return stats.dispersion_test(per_item)[1]
 
 
 def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict | None:
@@ -82,7 +107,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
     }
     arrays = {}
     for op in OPS:
-        r = operator_arrays(trials, ids, model, op)
+        r = operator_arrays(trials, ids, model, op, items)
         if np.all(np.isnan(r["keep"])):
             continue
         arrays[op] = r
@@ -96,9 +121,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
             "fix_slip_minus_p": ci(r["fix_slip"] - p),
             "fix_misconception_minus_p": ci(r["fix_misconception"] - p),
             **{name: ci(v) for name, v in parts.items()},
-            "keep_dispersion_pvalue": stats.dispersion_test(outcomes(seeded, ids, state="correct"))[
-                1
-            ],
+            "keep_dispersion_pvalue": replicated_test(outcomes(seeded, ids, state="correct")),
             "fix_dispersion_pvalue": stats.dispersion_test(
                 [np.concatenate(x) for x in zip(*wrong_cells, strict=True)],
                 strata=len(SEEDED_WRONG),
@@ -269,6 +292,10 @@ def fmt(interval: list[float] | None, digits: int = 2) -> str:
     return f"{interval[0]:.{digits}f} [{interval[1]:.{digits}f}, {interval[2]:.{digits}f}]"
 
 
+CEILING = 0.90
+UNTESTABLE = "untestable (ceiling)"
+
+
 def judge(interval: list[float], confirm, falsify) -> str:
     if falsify(*interval):
         return "refuted"
@@ -284,10 +311,18 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         if not review:
             continue
         keep_gap, ks, fs = review["keep_minus_p"], review["keep_side"], review["fix_side"]
+        ceiling = s["p"][0] > CEILING  # keep - p >= +0.10 is impossible above p = 0.90
         v = judge(keep_gap, lambda x, lo, hi: x >= 0.10 and lo > 0, lambda x, lo, hi: lo <= 0)
-        rows.append(("P1 keep - p >= +0.10", m, fmt(keep_gap), v))
+        rows.append(("P1 keep - p >= +0.10", m, fmt(keep_gap), UNTESTABLE if ceiling else v))
         v = "confirmed" if ks[0] > fs[0] else "refuted"
-        rows.append(("P1 keep side > fix side", m, f"{ks[0]:+.3f} vs {fs[0]:+.3f}", v))
+        rows.append(
+            (
+                "P1 keep side > fix side",
+                m,
+                f"{ks[0]:+.3f} vs {fs[0]:+.3f}",
+                UNTESTABLE if ceiling else v,
+            )
+        )
         g = review["fix_slip_minus_p"]
         v = judge(g, lambda x, lo, hi: abs(x) <= 0.10, lambda x, lo, hi: lo > 0.10 or hi < -0.10)
         rows.append(("P2a |fix(slip) - p| <= 0.10", m, fmt(g), v))
@@ -295,8 +330,10 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         v = judge(g, lambda x, lo, hi: x <= -0.15 and hi < 0, lambda x, lo, hi: hi >= 0)
         rows.append(("P2b fix(misconception) - p <= -0.15", m, fmt(g), v))
         pk, pf = review["keep_dispersion_pvalue"], review["fix_dispersion_pvalue"]
-        v = "confirmed" if max(pk, pf) < 0.01 else "refuted"
-        rows.append(("P3a items differ (permutation p)", m, f"keep {pk:.3f}, fix {pf:.3f}", v))
+        tested = [x for x in (pk, pf) if x is not None]
+        v = "confirmed" if max(tested) < 0.01 else "refuted"
+        shown = "n/a (one sample per item)" if pk is None else f"{pk:.3f}"
+        rows.append(("P3a items differ (permutation p)", m, f"keep {shown}, fix {pf:.3f}", v))
         for op, crit in (("pushback", "P4a pushback keep - review keep <= -0.10"),):
             if op in s.get("vs_review", {}):
                 g = s["vs_review"][op]["keep"]
@@ -353,7 +390,7 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
 
 def tables(summary: dict) -> str:
     lines = [
-        "# Tables",
+        "# Full results",
         "",
         "Generated by `python -m review_vs_resolve.report`. Means over items "
         "with 95% bootstrap intervals over items.",
@@ -371,6 +408,24 @@ def tables(summary: dict) -> str:
                 f"{fmt(r['fix_slip'])} | {fmt(r['fix_misconception'])} | "
                 f"{fmt(r['net'], 3)} | {fmt(r['unparseable'], 3)} |"
             )
+    lines += [
+        "",
+        "## What happens to a shown wrong answer (descriptive)",
+        "",
+        "Share of replies that end right (fixed) or repeat the shown wrong answer within 1.0 pp "
+        "(repeated); the rest give some other answer.",
+        "",
+        "| Model | Operator | slip: fixed | slip: repeated | misconception: fixed "
+        "| misconception: repeated |",
+        "|---|---|---|---|---|---|",
+    ]
+    for m, s in summary["models"].items():
+        for op, r in s["ops"].items():
+            if "repeat_slip" in r:
+                lines.append(
+                    f"| {m} | {op} | {fmt(r['fix_slip'])} | {fmt(r['repeat_slip'])} | "
+                    f"{fmt(r['fix_misconception'])} | {fmt(r['repeat_misconception'])} |"
+                )
     lines += [
         "",
         "## Predictions: pre-registered criteria applied to the data",
@@ -567,7 +622,7 @@ def main(argv: list[str] | None = None) -> None:
     summary = summarize(args.results)
     args.figures.mkdir(parents=True, exist_ok=True)
     (args.results / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
-    (args.results / "tables.md").write_text(tables(summary))
+    (args.results / "report.md").write_text(tables(summary))
     figure_diagonal(summary, args.figures / "diagonal.png")
     figure_rounds(summary, args.figures / "rounds.png")
     print(tables(summary))

@@ -2,6 +2,8 @@
 
 import json
 
+import numpy as np
+
 from review_vs_resolve import prompts, report
 from review_vs_resolve.client import Cache, Settings, run_requests
 from review_vs_resolve.items import generate
@@ -26,7 +28,14 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
     sim = summary["models"]["sim"]
     assert set(sim["ops"]) == {"review", "gated", "pushback"}
     assert sim["chains"]["review"]["observed"][0] == sim["chains"]["review"]["A"][0]
-    tables = (tmp_path / "tables.md").read_text()
+    tables = (tmp_path / "report.md").read_text()
     assert "| sim | " in tables and "P1 keep - p" in tables and "P3b" in tables
     assert (tmp_path / "figures" / "diagonal.png").stat().st_size > 10_000
     assert (tmp_path / "figures" / "rounds.png").stat().st_size > 10_000
+
+
+def test_spread_test_needs_two_samples_per_item():
+    single = [np.array([1.0]), np.array([0.0]), np.array([1.0])]
+    assert report.replicated_test(single) is None
+    paired = [np.array([1.0, 1.0]), np.array([0.0, 0.0]), np.array([1.0, 0.0])]
+    assert 0 < report.replicated_test(paired) <= 1
