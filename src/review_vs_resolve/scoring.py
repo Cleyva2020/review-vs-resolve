@@ -41,3 +41,26 @@ def label(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> s
     distances = {k: abs(value - float(v) * 100) for k, v in item.fallacies().items()}
     name = min(distances, key=distances.__getitem__)
     return name if distances[name] <= tolerance else "other"
+
+
+def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> bool:
+    """Whether an 'other' wrong answer is Bayes' rule applied to wrongly set-up likelihoods.
+
+    Descriptive only, added after the main runs: a rate used where its complement belongs (for
+    one negative result, or a specificity read as a false-alarm rate), or one result counted
+    where there are two. Answers that match a registered label are left to that label.
+    """
+    if label(value, item, tolerance) != "other":
+        return False
+    b, h, fa = item.base, item.hit, item.fa
+
+    def post(like_h, like_not_h) -> float:
+        return float(b * like_h / (b * like_h + (1 - b) * like_not_h)) * 100
+
+    if item.evidence == "neg":
+        wrong = [post(1 - h, fa), post(h, 1 - fa), post(h, fa)]
+    elif item.evidence == "two":
+        wrong = [post(h, fa), post(h * h, fa), post(h * h, (1 - fa) ** 2)]
+    else:
+        wrong = [post(1 - h, 1 - fa), post(h, 1 - fa)]
+    return any(abs(value - w) <= tolerance for w in wrong)

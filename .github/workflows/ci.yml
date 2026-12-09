@@ -10,3 +10,4 @@ jobs:
           python-version: "3.12"
       - run: pip install "numpy>=2.1" "matplotlib>=3.9" "pytest>=8" "ruff>=0.8"
       - run: make test PY=python
+      - run: make reproduce PY=python

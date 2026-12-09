@@ -30,7 +30,7 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
     assert sim["chains"]["review"]["observed"][0] == sim["chains"]["review"]["A"][0]
     tables = (tmp_path / "report.md").read_text()
     assert "| sim | " in tables and "P1 keep - p" in tables and "P3b" in tables
-    assert (tmp_path / "figures" / "diagonal.png").stat().st_size > 10_000
+    assert (tmp_path / "figures" / "main.png").stat().st_size > 10_000
     assert (tmp_path / "figures" / "rounds.png").stat().st_size > 10_000
 
 

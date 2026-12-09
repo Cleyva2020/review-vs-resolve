@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import json
-from itertools import pairwise
 from pathlib import Path
 
 import matplotlib
@@ -20,12 +19,13 @@ import numpy as np
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.items import SEEDED_WRONG
 from review_vs_resolve.run import load_items
-from review_vs_resolve.scoring import TOLERANCE_PP
+from review_vs_resolve.scoring import TOLERANCE_PP, setup_error
 
 MODELS = ("qwen3.5:4b", "qwen3.5:9b", "gemma4:12b")
 OPS = ("review", "gated", "pushback", "restart")
 PROBES = ("irrelevant", "duplicate")
 SERIES = {"keep": "#257de0", "fix_slip": "#f47230", "fix_misconception": "#00b894"}
+OWN = "#f2a600"
 INK, MUTED = "#191919", "#666666"
 
 
@@ -103,6 +103,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
             for lab in sorted({t.label for t in wrong})
         },
         "fresh_unparseable": round(sum(t.outcome == "unparseable" for t in fresh) / len(fresh), 4),
+        "own_wrong_setup": [sum(setup_error(t.value, items[t.item]) for t in wrong), len(wrong)],
         "ops": {},
     }
     arrays = {}
@@ -116,6 +117,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
         wrong_cells = [outcomes(seeded, ids, state=s) for s in SEEDED_WRONG]
         out["ops"][op] = {
             **{name: ci(v) for name, v in r.items()},
+            "after_one_round": ci(p * r["keep"] + (1 - p) * r["fix"]),
             "keep_minus_p": ci(r["keep"] - p),
             "fix_minus_p": ci(r["fix"] - p),
             "fix_slip_minus_p": ci(r["fix_slip"] - p),
@@ -193,6 +195,9 @@ def summarize_chains(
     def stat(name: str):
         return lambda idx: float(stats.chain_predictions(data, idx)[name])
 
+    def ratio(num: np.ndarray, den: np.ndarray):
+        return lambda idx: float(num[idx].sum() / den[idx].sum()) if den[idx].sum() else np.nan
+
     def diff(idx: np.ndarray) -> float:
         r = stats.chain_predictions(data, idx)
         return float(r["rmse_B"] - r["rmse_C"])
@@ -224,6 +229,9 @@ def summarize_chains(
         "rmse_B_minus_C": [round(v, 4) for v in stats.bootstrap(diff, n)],
         "still_observed": [round(v, 4) for v in stats.bootstrap(stat("still_observed"), n)],
         "still_pooled": [round(v, 4) for v in stats.bootstrap(stat("still_pooled"), n)],
+        "own_keep": [round(v, 4) for v in stats.bootstrap(ratio(data.kept, data.start_right), n)],
+        "own_fix": [round(v, 4) for v in stats.bootstrap(ratio(data.fixed, data.start_wrong), n)],
+        "own_starts": [int(data.start_right.sum()), int(data.start_wrong.sum())],
         "keep_by_round": [round(k, 4) for k, _ in by_round],
         "fix_by_round": [round(f, 4) for _, f in by_round],
         "own_net_round1": ci(own_gain),
@@ -244,7 +252,7 @@ def summarize_chains(
                 ]
             )
         ),
-        "accuracy_round2": ci(data.observed[:, 2]) if rounds >= 2 else None,
+        "accuracy": [ci(data.observed[:, r]) for r in range(rounds + 1)],
     }
 
 
@@ -325,7 +333,7 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         )
         g = review["fix_slip_minus_p"]
         v = judge(g, lambda x, lo, hi: abs(x) <= 0.10, lambda x, lo, hi: lo > 0.10 or hi < -0.10)
-        rows.append(("P2a |fix(slip) - p| <= 0.10", m, fmt(g), v))
+        rows.append(("P2a fix(slip) - p within +-0.10", m, fmt(g), v))
         g = review["fix_misconception_minus_p"]
         v = judge(g, lambda x, lo, hi: x <= -0.15 and hi < 0, lambda x, lo, hi: hi >= 0)
         rows.append(("P2b fix(misconception) - p <= -0.15", m, fmt(g), v))
@@ -376,6 +384,16 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
                 lambda x, lo, hi: lo > 0.10 or hi < -0.10,
             )
             rows.append(("P7 own keep - seeded keep within +-0.10", m, fmt(g), v))
+    reviewed = {m: s for m, s in models.items() if "review" in s["ops"]}
+    if len(reviewed) > 1:
+        shown = "; ".join(
+            f"{kind} {m}: {s['own_wrong_labels'].get(kind, 0):.2f} of own wrong answers, "
+            f"fixed {s['ops']['review'][f'fix_{kind}'][0]:.2f}"
+            for kind in ("joint", "fisherian")
+            for m, s in reviewed.items()
+        )
+        rows.append(("P2c misconception match vs fix", "all", shown, "descriptive"))
+    rows.append(("P4c restart closer to p than review", "all", "restart was not run", "not tested"))
     chains = [c for s in models.values() for c in s["chains"].values()]
     if chains:
         b = np.mean([c["rmse_B"][0] for c in chains])
@@ -433,20 +451,25 @@ def tables(summary: dict) -> str:
         "| Prediction | Model | Observed | Verdict |",
         "|---|---|---|---|",
     ]
-    lines += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in verdicts(summary)]
+    rows = verdicts(summary)
+    lines += [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows]
+    counts = {v: sum(r[3] == v for r in rows) for v in dict.fromkeys(r[3] for r in rows)}
+    lines += ["", "Verdict rows: " + ", ".join(f"{n} {v}" for v, n in counts.items()) + "."]
     lines += [
         "",
         "## Fresh attempts",
         "",
         "| Model | items | samples per item | p | share of items with 0.1 < p < 0.9 "
-        "| split-half reliability | own wrong answers by label |",
-        "|---|---|---|---|---|---|---|",
+        "| split-half reliability | own wrong answers by label "
+        "| own wrong answers that are likelihood-setup errors |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for m, s in summary["models"].items():
         labels = ", ".join(f"{k} {v:.2f}" for k, v in s["own_wrong_labels"].items())
         lines.append(
             f"| {m} | {s['n_items']} | {s['k_fresh']} | {fmt(s['p'])} | "
-            f"{s['p_headroom']:.2f} | {s['p_split_half']} | {labels} |"
+            f"{s['p_headroom']:.2f} | {s['p_split_half']} | {labels} | "
+            f"{s['own_wrong_setup'][0]} of {s['own_wrong_setup'][1]} |"
         )
     lines += [
         "",
@@ -479,9 +502,10 @@ def tables(summary: dict) -> str:
             )
     lines += ["", "## Own answers: seed validity and the vote baseline", ""]
     lines += [
-        "| Model | Operator | gain after round 1 (own answers) | own keep - seeded keep "
-        "| own misconception errors fixed (n) vs seeded | majority of 3 fresh | after 2 rounds |",
-        "|---|---|---|---|---|---|---|",
+        "| Model | Operator | gain after round 1 (own answers) | keep, own (n) | fix, own (n) "
+        "| own keep - seeded keep | own misconception errors fixed (n) vs seeded "
+        "| majority of 3 fresh | after 2 rounds |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for m, s in summary["models"].items():
         for op, c in s["chains"].items():
@@ -489,10 +513,13 @@ def tables(summary: dict) -> str:
                 f"{k}: {v['own_fix']:.2f} (n={v['n']}) vs {v['seeded_fix_same_items']:.2f}"
                 for k, v in c["own_fix_by_kind"].items()
             )
+            last = c["accuracy"][2] if len(c["accuracy"]) > 2 else None
             lines.append(
                 f"| {m} | {op} | {fmt(c['own_net_round1'], 3)} | "
+                f"{fmt(c['own_keep'])} ({c['own_starts'][0]}) | "
+                f"{fmt(c['own_fix'])} ({c['own_starts'][1]}) | "
                 f"{fmt(c['own_keep_minus_seeded_keep'])} | {kinds or 'none'} | "
-                f"{fmt(c['majority_of_three'])} | {fmt(c['accuracy_round2'])} |"
+                f"{fmt(c['majority_of_three'])} | {fmt(last)} |"
             )
     lines += [
         "",
@@ -511,58 +538,62 @@ def tables(summary: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def figure_diagonal(summary: dict, path: Path) -> None:
-    """Main figure: keep and fix after one review round against the fresh-solve rate."""
-    models = list(summary["per_item"])
-    fig, axes = plt.subplots(1, len(models), figsize=(3.4 * len(models), 3.7), sharey=True)
-    axes = np.atleast_1d(axes)
-    edges = np.linspace(0, 1, 6)
-    labels = {
-        "keep": "keep (correct answer shown)",
-        "fix_slip": "fix (arithmetic slip shown)",
-        "fix_misconception": "fix (misconception shown)",
-    }
-    for ax, model in zip(axes, models, strict=True):
-        d = {k: np.array(v, float) for k, v in summary["per_item"][model].items()}
-        ax.plot([0, 1], [0, 1], ls="--", lw=1, color=MUTED, label="second attempt: keep = fix = p")
-        for (name, color), marker in zip(SERIES.items(), "os^", strict=True):
-            x, y, err = [], [], []
-            for lo, hi in pairwise(edges):
-                sel = (d["p"] >= lo) & ((d["p"] < hi) | (hi == 1)) & ~np.isnan(d[name])
-                if sel.sum() >= 3:
-                    point, low, high = stats.mean_ci(d[name][sel])
-                    x.append(d["p"][sel].mean())
-                    y.append(point)
-                    err.append((point - low, high - point))
-            ax.errorbar(
-                x,
-                y,
-                yerr=np.array(err).T,
-                color=color,
-                marker=marker,
-                ms=6,
-                lw=2,
-                label=labels[name],
-            )
-        ax.set_title(model, color=INK, fontsize=10)
-        ax.set_xlabel("fresh-solve rate p (items in 5 bins)", color=INK)
-        ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1.02)
-        ax.grid(color="#e6e6e6", lw=0.6)
-    axes[0].set_ylabel("share right after one review round", color=INK)
-    handles, names = axes[0].get_legend_handles_labels()
-    fig.legend(
-        handles,
-        names,
-        loc="lower center",
-        ncol=2,
-        frameon=False,
-        fontsize=8.5,
-        bbox_to_anchor=(0.5, -0.12),
+ROWS = (
+    ("p", "fresh attempt (p)", INK),
+    ("keep", "review after a correct answer (keep)", SERIES["keep"]),
+    ("fix_slip", "review after an arithmetic slip (fix)", SERIES["fix_slip"]),
+    ("fix_misconception", "review after a misconception (fix)", SERIES["fix_misconception"]),
+    ("after_one_round", "review after its own answer, predicted", OWN),
+    ("own", "review after its own answer, observed", OWN),
+)
+
+
+def figure_main(summary: dict, path: Path) -> bool:
+    """Main figure: share right after one review round, by what the previous turn showed.
+
+    Means over items with 95% bootstrap intervals. Items are not binned by p: with a handful of
+    fresh samples per item, binning by p mostly sorts items by sampling noise, which would put
+    low bins above the diagonal and high bins below it under any operator.
+    """
+    models = [m for m, s in summary["models"].items() if "review" in s["ops"]]
+    if not models:
+        return False
+    fig, axes = plt.subplots(
+        1, len(models), figsize=(2.9 * len(models) + 2.4, 2.9), sharey=True, squeeze=False
     )
+    lows = []
+    for ax, m in zip(axes[0], models, strict=True):
+        s = summary["models"][m]
+        chain = s["chains"].get("review")
+        values = {
+            "p": s["p"],
+            **{k: s["ops"]["review"][k] for k, *_ in ROWS[1:5]},
+            "own": chain["accuracy"][1] if chain else None,
+        }
+        ax.axvline(s["p"][0], color=MUTED, ls="--", lw=1)
+        ax.axhline(3.5, color="#e6e6e6", lw=0.8)
+        for y, (key, _, color) in enumerate(ROWS):
+            v = values[key]
+            if v is None:
+                ax.text(s["p"][0] - 0.01, y, "not run ", ha="right", va="center", color=MUTED)
+                continue
+            lows.append(v[1])
+            err = [[v[0] - v[1]], [v[2] - v[0]]]
+            marker = "D" if key == "after_one_round" else "o"
+            ax.errorbar(v[0], y, xerr=err, fmt=marker, color=color, ms=7, lw=2, capsize=0)
+        ax.set_title(f"{m}, {s['n_items']} items", color=INK, fontsize=10)
+        ax.set_xlabel("share of answers right", color=INK, fontsize=9)
+        ax.grid(axis="x", color="#e6e6e6", lw=0.6)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes[0, 0].set_yticks(range(len(ROWS)), [label for _, label, _ in ROWS], color=INK)
+    axes[0, 0].set_ylim(len(ROWS) - 0.4, -0.6)
+    for ax in axes[0]:
+        ax.set_xlim(min(0.5, np.floor(min(lows) * 10) / 10), 1.005)
     fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+    return True
 
 
 def figure_rounds(summary: dict, path: Path) -> bool:
@@ -623,7 +654,7 @@ def main(argv: list[str] | None = None) -> None:
     args.figures.mkdir(parents=True, exist_ok=True)
     (args.results / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     (args.results / "report.md").write_text(tables(summary))
-    figure_diagonal(summary, args.figures / "diagonal.png")
+    figure_main(summary, args.figures / "main.png")
     figure_rounds(summary, args.figures / "rounds.png")
     print(tables(summary))
 
