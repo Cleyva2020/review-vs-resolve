@@ -128,7 +128,7 @@ after the runs, changing no verdict: the figure shows means, because binning pro
 - Two-state chains over rounds pool keep and fix over items ([Yang et al. 2025](https://arxiv.org/abs/2508.16456);
   [Liu & Meng 2026](https://arxiv.org/abs/2604.22273)); [SycoLens](https://arxiv.org/abs/2610.06522) tests
   committed answers against a redraw from the model's own answers; [Laban et al. 2023](https://arxiv.org/abs/2311.08596)
-  and [Ook Lee 2026](https://arxiv.org/abs/2611.11035) study pushback.
+  and [Ook Lee 2026](https://arxiv.org/abs/2611.11035) test pushback.
 - This adds keep and fix per problem, against the same problem's fresh-solve rate with exact
   scoring; wrong answers split by kind; three operators on the same problems; and a check of
   template rates against the model's own answers.
