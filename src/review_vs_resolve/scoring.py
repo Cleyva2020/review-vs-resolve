@@ -49,7 +49,8 @@ def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP
     Descriptive only, added after the main runs: a rate used where its complement belongs (for
     one negative result, or a specificity read as a false-alarm rate), or one result counted
     where there are two. An answer that also lies within the tolerance of a registered label
-    counts here only when a set-up formula is closer to it than that label's value is.
+    counts here when a set-up formula is at least as close to it as that label's value is; on
+    the one exact tie in the main runs, the reply's working shows the set-up error.
     """
     name = label(value, item, tolerance)
     if name in ("right", "unparseable"):
@@ -68,7 +69,7 @@ def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP
     nearest = min(abs(value - w) for w in wrong)
     if nearest > tolerance:
         return False
-    return name == "other" or nearest < abs(value - float(item.fallacies()[name]) * 100)
+    return name == "other" or nearest <= abs(value - float(item.fallacies()[name]) * 100)
 
 
 def specificity_misread(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> bool:

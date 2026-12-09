@@ -67,6 +67,10 @@ def test_setup_errors_are_bayes_rule_on_wrong_likelihoods():
     assert setup_error(39.0, negative)  # hit rate not complemented (39.02%); also within 1 pp of
     # the base rate (40%), but the set-up formula is closer
     assert not setup_error(39.9, negative)  # closer to the base rate: the registered label wins
+    tie = Item(
+        "t", "sensor", "neg", "spec", Fraction(2, 5), Fraction(31, 50), Fraction(2, 5), 30, True
+    )  # a misread specificity and the uniform-prior answer are both 19/49 = 38.8%
+    assert label(38.8, tie) == "uniform_prior" and setup_error(38.8, tie)
     assert not setup_error(80.0, negative)
     assert not setup_error(None, negative)
 

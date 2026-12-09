@@ -20,7 +20,7 @@
    },
    "fresh_unparseable": 0.0,
    "own_wrong_setup": [
-    22,
+    23,
     41
    ],
    "own_wrong_spec_misread": {
@@ -568,6 +568,16 @@
        0.0588,
        -0.0147,
        0.1324
+      ],
+      "own_net_later": [
+       0.0441,
+       -0.0294,
+       0.1103
+      ],
+      "own_net_rates": [
+       0.052,
+       -0.018,
+       0.105
       ]
      },
      "never_fixed": {

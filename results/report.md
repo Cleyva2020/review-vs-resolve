@@ -47,7 +47,7 @@ gemma4:12b, review: 9 of the 23 template slips it saw move the answer from the b
 | P2a fix(slip) - p within +-0.10 | gemma4:12b | -0.13 [-0.26, 0.00] | inconclusive |
 | P2b fix(misconception) - p <= -0.15 | gemma4:12b | 0.00 [0.00, 0.00] | refuted |
 | P3a items differ (permutation p) | gemma4:12b | keep n/a (one sample per item), fix 0.674 | refuted |
-| P6 net effect of review within +-0.05 | gemma4:12b | 0.000 [0.000, 0.000] (at p = 0.99 the net cannot exceed 1 - p) | confirmed |
+| P6 net effect of review within +-0.05 | gemma4:12b | 0.000 [0.000, 0.000] (p = 1.00 on the 23 reviewed problems, so the net cannot exceed 0.00) | confirmed |
 | P2c misconception match vs fix | all | joint qwen3.5:4b: 0.05 of own wrong answers, fixed 0.95; joint gemma4:12b: 0.00 of own wrong answers, fixed 1.00; fisherian qwen3.5:4b: 0.02 of own wrong answers, fixed 0.95; fisherian gemma4:12b: 0.00 of own wrong answers, fixed 1.00 | descriptive |
 | P4c restart closer to p than review | all | restart was not run | not tested |
 | P3b per-item RMSE <= half pooled RMSE | all | 0.076 vs 0.071 | refuted |
@@ -59,7 +59,7 @@ Verdict rows: 8 confirmed, 7 refuted, 3 inconclusive, 2 untestable (ceiling), 1 
 
 | Model | items | samples per item | p | share of items with 0.1 < p < 0.9 | split-half reliability | own wrong answers by label | own wrong answers that are likelihood-setup errors |
 |---|---|---|---|---|---|---|---|
-| qwen3.5:4b | 40 | 6 | 0.83 [0.77, 0.89] | 0.60 | 0.266 | base_rate_only 0.15, fisherian 0.02, joint 0.05, other 0.76, uniform_prior 0.02 | 22 of 41 |
+| qwen3.5:4b | 40 | 6 | 0.83 [0.77, 0.89] | 0.60 | 0.266 | base_rate_only 0.15, fisherian 0.02, joint 0.05, other 0.76, uniform_prior 0.02 | 23 of 41 |
 | gemma4:12b | 40 | 2 | 0.99 [0.96, 1.00] | 0.03 | None | other 1.00 | 1 of 1 |
 
 qwen3.5:4b: 17 of 41 wrong fresh answers read a stated specificity as the share of negatives that test positive (14 of them on the 6 assay problems that word it "correctly passes over"). An answer counts as a likelihood-setup error when Bayes' rule on wrongly set-up likelihoods comes nearer to it than any registered label does. Descriptive, added after the runs.
@@ -91,7 +91,7 @@ qwen3.5:4b, review: the registered gain compares round 1 with the first answers,
 
 qwen3.5:4b, review: on the 15 problems where a first answer was wrong, fresh attempts not used as first answers were right 0.74 [0.57, 0.88] of the time (counted once per wrong first answer), and template wrong turns were fixed 0.85 [0.79, 0.92] of the time, against 0.47 [0.25, 0.69] for the model's own wrong answers: own fix minus fresh attempts -0.26 [-0.48, -0.06]. Where the first answer was right, fresh attempts were right 0.88 [0.83, 0.93]. Descriptive, added after the runs.
 
-qwen3.5:4b, review: without the assay problems worded "correctly passes over" (34 problems left), review fixed 6 of 9 own wrong first answers, and the gain after round 1 is 0.059 [-0.015, 0.132]. Descriptive, added after the runs.
+qwen3.5:4b, review: without the assay problems worded "correctly passes over" (34 problems left), review fixed 6 of 9 own wrong first answers, and the gain is 0.059 [-0.015, 0.132] after round 1 against the first answers, 0.044 [-0.029, 0.110] against other fresh attempts and 0.052 [-0.018, 0.105] from rates. Descriptive, added after the runs.
 
 qwen3.5:4b, review: of its 17 wrong first answers, one round fixed 8, repeated 8 unchanged (within the scoring tolerance), changed 0 to another wrong answer, and gave no answer on 1. Descriptive, added after the runs.
 

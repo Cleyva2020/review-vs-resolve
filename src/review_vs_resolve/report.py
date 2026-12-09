@@ -281,7 +281,12 @@ def summarize_chains(
     plain = np.array([not passes_over(items[i]) for i in ids])
     ok = ~np.isnan(data.observed[:, 0]) & (data.seeded_keep_n > 0)
     fix_c = float(np.mean(data.seeded_fix[ok] / data.seeded_fix_n[ok]))
-    never_fixed = sum(1 for seq in states.values() if len(seq) == rounds + 1 and not any(seq))
+    used = {ids[k] for k in np.flatnonzero(ok)}
+    never_fixed = sum(
+        1
+        for (item, _), seq in states.items()
+        if item in used and len(seq) == rounds + 1 and not any(seq)
+    )
     first = {(t.item, t.sample): t.label for t in trials if t.model == model and t.phase == "fresh"}
     own_fix = {}
     for kind in ("joint", "fisherian"):
@@ -319,6 +324,13 @@ def summarize_chains(
             "own_fixed": int(data.fixed[plain].sum()),
             "own_wrong": int(data.start_wrong[plain].sum()),
             "own_net_round1": ci(own_gain[plain]),
+            "own_net_later": ci((data.observed[:, 1] - p_later)[plain]),
+            "own_net_rates": [
+                round(v, 4)
+                for v in stats.bootstrap(
+                    lambda idx: rates_net(np.flatnonzero(plain)[idx]), int(plain.sum())
+                )
+            ],
         },
         "never_fixed": {
             "observed": never_fixed,
@@ -376,9 +388,12 @@ def same_problems(data: stats.ChainData, p_later: np.ndarray, seeded_fix: np.nda
     own fix beside template wrong turns there. Each problem counts once per first answer, as in
     own keep and fix. Descriptive, added after the runs: problems with a wrong first answer are
     harder than average, so the mean p over all problems flatters a second attempt there."""
+    missing = np.isnan(p_later)
     q = np.nan_to_num(p_later)
-    right = np.where(np.isnan(p_later), 0, data.start_right)
-    wrong = np.where(np.isnan(p_later), 0, data.start_wrong)
+    right = np.where(missing, 0, data.start_right)
+    wrong = np.where(missing, 0, data.start_wrong)
+    kept = np.where(missing, 0, data.kept)
+    fixed = np.where(missing, 0, data.fixed)
     seeded_weight = np.where(np.isnan(seeded_fix), 0, data.start_wrong)
 
     def ratio(num: np.ndarray, den: np.ndarray):
@@ -391,8 +406,8 @@ def same_problems(data: stats.ChainData, p_later: np.ndarray, seeded_fix: np.nda
         "n": int((wrong > 0).sum()),
         "later_right_after_wrong": ratio(wrong * q, wrong),
         "later_right_after_right": ratio(right * q, right),
-        "own_fix_minus_later": ratio(data.fixed - wrong * q, wrong),
-        "own_keep_minus_later": ratio(data.kept - right * q, right),
+        "own_fix_minus_later": ratio(fixed - wrong * q, wrong),
+        "own_keep_minus_later": ratio(kept - right * q, right),
         "seeded_fix": ratio(seeded_weight * np.nan_to_num(seeded_fix), seeded_weight),
     }
 
@@ -521,7 +536,16 @@ def verdicts(summary: dict) -> list[tuple[str, str, str, str]]:
         chain = s["chains"].get("review")
         shown = fmt(g, 3)
         if s["p"][0] > CEILING:
-            shown += f" (at p = {s['p'][0]:.2f} the net cannot exceed 1 - p)"
+            per = summary.get("per_item", {}).get(m, {})
+            p_i = np.array(per.get("p", []), float)
+            seen = ~np.isnan(np.array(per.get("keep", []), float))
+            seen &= ~np.isnan(np.array(per.get("fix", []), float))
+            if len(p_i) and seen.any():
+                bound = 1 - float(np.nanmean(p_i[seen]))
+                shown += (
+                    f" (p = {1 - bound:.2f} on the {int(seen.sum())} reviewed problems, so the "
+                    f"net cannot exceed {bound:.2f})"
+                )
         if chain:
             shown += f"; own answers {fmt(chain['own_net_round1'], 3)}"
         rows.append(("P6 net effect of review within +-0.05", m, shown, v))
@@ -736,8 +760,10 @@ def tables(summary: dict) -> str:
             lines.append(
                 f'\n{m}, {op}: without the assay problems worded "correctly passes over" '
                 f"({x['items']} problems left), review fixed {x['own_fixed']} of "
-                f"{x['own_wrong']} own wrong first answers, and the gain after round 1 is "
-                f"{fmt(x['own_net_round1'], 3)}. Descriptive, added after the runs."
+                f"{x['own_wrong']} own wrong first answers, and the gain is "
+                f"{fmt(x['own_net_round1'], 3)} after round 1 against the first answers, "
+                f"{fmt(x['own_net_later'], 3)} against other fresh attempts and "
+                f"{fmt(x['own_net_rates'], 3)} from rates. Descriptive, added after the runs."
             )
             o = c["own_wrong_round1"]
             lines.append(
