@@ -7,7 +7,6 @@ reproduced from the cache alone, without a model server.
 
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import sys
@@ -69,17 +68,16 @@ def http_completion(base_url: str, timeout: float = 900) -> Completion:
 
 
 class Cache:
-    """Append-only JSONL of responses keyed by request hash (reads .jsonl or .jsonl.gz)."""
+    """Append-only JSONL of responses keyed by request hash."""
 
     def __init__(self, path: Path):
         self.path = path
         self.records: dict[str, dict] = {}
-        for source in (path.with_suffix(".jsonl.gz"), path):
-            if source.exists():
-                with (gzip.open if source.suffix == ".gz" else open)(source, "rt") as f:
-                    for line in f:
-                        record = json.loads(line)
-                        self.records[record["key"]] = record
+        if path.exists():
+            with open(path) as f:
+                for line in f:
+                    record = json.loads(line)
+                    self.records[record["key"]] = record
 
     def add(self, record: dict) -> None:
         self.records[record["key"]] = record

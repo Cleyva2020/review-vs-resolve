@@ -7,7 +7,6 @@ resampling items.
 
 from __future__ import annotations
 
-import gzip
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -43,11 +42,10 @@ class Trial:
 def load_trials(
     results: Path, items: dict[str, Item], tolerance: float = TOLERANCE_PP
 ) -> list[Trial]:
-    """Score every cached response in results/transcripts (plain or gzipped JSONL)."""
+    """Score every cached response in results/transcripts."""
     trials = []
-    for path in sorted((results / "transcripts").glob("*.jsonl*")):
-        opener = gzip.open if path.suffix == ".gz" else open
-        with opener(path, "rt") as f:
+    for path in sorted((results / "transcripts").glob("*.jsonl")):
+        with open(path) as f:
             for line in f:
                 record = json.loads(line)
                 meta, item = record["meta"], items.get(record["meta"]["item"])

@@ -9,6 +9,7 @@ from review_vs_resolve.client import Cache, Settings, run_requests
 from review_vs_resolve.items import generate
 from review_vs_resolve.run import fresh_jobs, run_chains, seeded_jobs, transcript_path
 from review_vs_resolve.simulate import plant, simulated_completion
+from review_vs_resolve.summary import replicated_test, stratified_test
 
 
 def test_report_runs_offline_on_simulated_results(tmp_path):
@@ -57,13 +58,13 @@ def test_report_runs_offline_on_simulated_results(tmp_path):
 
 def test_spread_test_needs_two_samples_per_item():
     single = [np.array([1.0]), np.array([0.0]), np.array([1.0])]
-    assert report.replicated_test(single) is None
+    assert replicated_test(single) is None
     paired = [np.array([1.0, 1.0]), np.array([0.0, 0.0]), np.array([1.0, 0.0])]
-    assert 0 < report.replicated_test(paired) <= 1
+    assert 0 < replicated_test(paired) <= 1
 
 
 def test_fix_spread_test_skips_items_missing_a_wrong_state():
     one, zero, none = np.array([1.0]), np.array([0.0]), np.array([])
     slip, joint, fisherian = [one, zero, one], [one, zero, none], [zero, zero, one]
-    assert 0 < report.stratified_test([slip, joint, fisherian]) <= 1  # third item left out
-    assert report.stratified_test([[one, none], [one, zero], [one, zero]]) is None
+    assert 0 < stratified_test([slip, joint, fisherian]) <= 1  # third item left out
+    assert stratified_test([[one, none], [one, zero], [one, zero]]) is None

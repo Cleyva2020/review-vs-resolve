@@ -142,7 +142,7 @@ def record_model_info(base_url: str, model: str, path: Path) -> None:
     path.write_text(json.dumps(info, indent=1) + "\n")
 
 
-def main(argv: list[str] | None = None) -> None:
+def command_line() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     make = sub.add_parser("items", help="generate an item set")
@@ -170,8 +170,11 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="send requests missing from the transcripts to --base-url (default: only count them)",
     )
-    args = parser.parse_args(argv)
+    return parser
 
+
+def main(argv: list[str] | None = None) -> None:
+    args = command_line().parse_args(argv)
     if args.command == "items":
         cells = tuple(tuple(c.split("-")) for c in args.cells)
         items = generate(args.seed, args.n, cells)
