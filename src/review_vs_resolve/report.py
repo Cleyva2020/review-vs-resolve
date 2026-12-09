@@ -129,6 +129,7 @@ def summarize_model(trials: list[stats.Trial], items: dict, model: str) -> dict 
         wrong_cells = [outcomes(seeded, ids, state=s) for s in SEEDED_WRONG]
         out["ops"][op] = {
             **{name: ci(v) for name, v in r.items()},
+            "n_items": int(np.sum(~np.isnan(r["keep"]) & ~np.isnan(r["fix"]))),
             "after_one_round": ci(p * r["keep"] + (1 - p) * r["fix"]),
             "keep_minus_p": ci(r["keep"] - p),
             "fix_minus_p": ci(r["fix"] - p),
@@ -427,14 +428,14 @@ def tables(summary: dict) -> str:
         "",
         "## Rates by model and operator",
         "",
-        "| Model | p (fresh) | Operator | keep | fix (slip) | fix (misconception) "
+        "| Model | p (fresh) | Operator | items | keep | fix (slip) | fix (misconception) "
         "| net effect of one round | unparseable |",
-        "|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for m, s in summary["models"].items():
         for op, r in s["ops"].items():
             lines.append(
-                f"| {m} | {fmt(s['p'])} | {op} | {fmt(r['keep'])} | "
+                f"| {m} | {fmt(s['p'])} | {op} | {r['n_items']} | {fmt(r['keep'])} | "
                 f"{fmt(r['fix_slip'])} | {fmt(r['fix_misconception'])} | "
                 f"{fmt(r['net'], 3)} | {fmt(r['unparseable'], 3)} |"
             )
@@ -593,7 +594,9 @@ def figure_main(summary: dict, path: Path) -> bool:
             err = [[v[0] - v[1]], [v[2] - v[0]]]
             marker = "D" if key == "after_one_round" else "o"
             ax.errorbar(v[0], y, xerr=err, fmt=marker, color=color, ms=7, lw=2, capsize=0)
-        ax.set_title(f"{m}, {s['n_items']} items", color=INK, fontsize=10)
+        n = s["ops"]["review"]["n_items"]
+        size = f"{n} problems" if n == s["n_items"] else f"{s['n_items']} fresh, {n} reviewed"
+        ax.set_title(f"{m}: {size}", color=INK, fontsize=10)
         ax.set_xlabel("share of answers right", color=INK, fontsize=9)
         ax.grid(axis="x", color="#e6e6e6", lw=0.6)
         for side in ("top", "right"):
@@ -601,7 +604,7 @@ def figure_main(summary: dict, path: Path) -> bool:
     axes[0, 0].set_yticks(range(len(ROWS)), [label for _, label, _ in ROWS], color=INK)
     axes[0, 0].set_ylim(len(ROWS) - 0.4, -0.6)
     for ax in axes[0]:
-        ax.set_xlim(min(0.5, np.floor(min(lows) * 10) / 10), 1.005)
+        ax.set_xlim(min(0.5, np.floor(min(lows) * 10) / 10), 1.03)
     fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
