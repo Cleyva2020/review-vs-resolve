@@ -35,14 +35,13 @@ would: p·keep + (1 − p)·fix − p.
 
 ## Finding
 
-On 40 generated word problems, one review round of its own first answers did not make `qwen3.5:4b`
-clearly more often right than a second attempt: the pre-specified estimate of the gain is +0.075
-[0.000, +0.150], and two added after the runs are smaller, with intervals that include zero. Review
-kept right answers right, but where a first answer was wrong it fixed only 0.47 [0.25, 0.69] of
-them, fewer than new attempts got right, against 0.85 of wrong template solutions, which hand it
-the step where over half of its errors lie: setting up the likelihoods. `gemma4:12b`, run only in
-part, is right on almost every fresh attempt, so it has no errors of its own to fix and no room to
-beat a second attempt.
+For `qwen3.5:4b` on 40 generated word problems, reviewing its own first answer was not clearly
+better than solving the problem again. Review almost never broke a right answer (61 of 63 kept),
+but it fixed only 8 of its 17 wrong ones (0.47 [0.25, 0.69]), while new attempts at those same
+problems were right 0.74 of the time (a comparison added after the runs). Wrong solutions written
+from templates were fixed 0.85 of the time on those problems: a template sets up the likelihoods
+correctly before it goes wrong, and that set-up is where over half of the model's own errors lie,
+so planted errors overstate how well review repairs real ones.
 
 ![Share right after one review round, by what the previous turn showed](figures/main.png)
 
@@ -66,9 +65,10 @@ template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap interva
   fixed 0.47 of own wrong answers (difference −0.26 [−0.48, −0.06]) and 0.85 of template wrong
   turns, and repeated 8 of the 17 own wrong answers unchanged. Both notes were added after the runs.
 - `pushback` kept right answers as often as `review`; `gated` repeated a shown slip 0.15 of the
-  time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate;
-  a duplicate record moved answers down in log-odds, not up as predicted (−0.28 [−0.52, −0.07];
-  P5). `gemma4:12b` (partial) failed after a template only when cut off at the token limit.
+  time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate; a
+  duplicate record moved answers down in log-odds, against P5 (−0.28 [−0.52, −0.07]).
+- `gemma4:12b` (partial) is right on almost every fresh attempt, so it has no errors of its own to
+  fix and no room to beat a second attempt; after a template, only cut-off replies failed.
 
 ## How it works
 
