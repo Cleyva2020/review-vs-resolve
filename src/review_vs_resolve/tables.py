@@ -28,6 +28,20 @@ def rates_table(summary: dict) -> list[str]:
                 f"{fmt(r['fix_slip'])} | {fmt(r['fix_misconception'])} | "
                 f"{fmt(r['net'], 3)} | {fmt(r['unparseable'], 3)} |"
             )
+    lines += [
+        "",
+        "A zero-width interval, such as 1.00 [1.00, 1.00], means that the outcomes did not vary, "
+        "not that the rate is known exactly.",
+    ]
+    for m, s in summary["models"].items():
+        for op, r in s["ops"].items():
+            if r["keep"][1] == r["keep"][2] or r["net"][1] == r["net"][2]:
+                kept, fresh = r["counts_on_items"]["kept"], r["counts_on_items"]["fresh_right"]
+                lines.append(
+                    f"\n{m}, {op}: on its {r['n_items']} items, {kept[0]} of {kept[1]} rounds "
+                    f"after a correct template turn ended right, and {fresh[0]} of {fresh[1]} "
+                    "fresh attempts were right."
+                )
     return lines
 
 
@@ -215,8 +229,9 @@ def own_answer_notes(m: str, op: str, c: dict) -> list[str]:
         f"{fmt(w['later_right_after_wrong'])} of the time (counted once per wrong first "
         f"answer), and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, "
         f"against {fmt(c['own_fix'])} for the model's own wrong answers: own fix minus "
-        f"fresh attempts {fmt(w['own_fix_minus_later'])}. Where the first answer was "
-        f"right, fresh attempts were right {fmt(w['later_right_after_right'])}. "
+        f"fresh attempts {fmt(w['own_fix_minus_later'])}, for which the exact test below "
+        f"gives p = {fmt_p(c['exact_tests']['own_fix_vs_new']['p'])}. Where the first answer "
+        f"was right, fresh attempts were right {fmt(w['later_right_after_right'])}. "
         "Descriptive, added after the runs.",
         f'\n{m}, {op}: without the assay problems worded "correctly passes over" '
         f"({x['items']} problems left), review fixed {x['own_fixed']} of "
@@ -229,6 +244,63 @@ def own_answer_notes(m: str, op: str, c: dict) -> list[str]:
         f"changed {o['other_wrong']} to another wrong answer, and gave no answer on "
         f"{o['no_answer']}. Descriptive, added after the runs.",
     ]
+
+
+EXACT_TESTS = (
+    ("own_fix_vs_new", "own wrong answers (own fix)", "new attempts"),
+    ("own_fix_vs_template", "own wrong answers (own fix)", "template wrong turns"),
+    ("own_keep_vs_new", "own right answers (own keep)", "new attempts"),
+    ("round1_vs_new", "all own answers", "new attempts"),
+)
+
+
+def fmt_p(p: float) -> str:
+    return f"{p:.2f}" if p >= 0.1 else f"{p:.3f}"
+
+
+def fmt_rate(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.2f}"
+
+
+def exact_test_table(summary: dict) -> list[str]:
+    """The exact stratified tests of round 1 on own answers, in the own-answers section."""
+    lines = [
+        "",
+        "### Exact tests on the same problems (added after the runs)",
+        "",
+        "Each row compares round-1 outcomes on the model's own answers with outcomes on the same "
+        "problems from new attempts (fresh attempts not used as first answers) or from template "
+        "wrong turns under the same operator, with the problem as stratum. If both groups were "
+        "right equally often, the number right in the first group would be a sum of independent "
+        "hypergeometric counts; the two-sided p is twice the smaller tail. With few problems, a "
+        "percentile bootstrap interval tends to be too narrow, so these tests are the firmer "
+        "check. No verdict depends on them.",
+        "",
+        "| Model | Operator | round 1 after | against | problems | right "
+        "| expected if no difference | exact p |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    notes = []
+    for m, s in summary["models"].items():
+        for op, c in s["chains"].items():
+            for key, group, other in EXACT_TESTS:
+                t = c["exact_tests"][key]
+                lines.append(
+                    f"| {m} | {op} | {group} | {other} | {t['problems']} | "
+                    f"{t['right'][0]} of {t['right'][1]} | {t['expected']:.2f} | "
+                    f"{fmt_p(t['p'])} |"
+                )
+            w = c["exact_tests"]["own_fix_by_wording"]
+            a, b = w["passes_over"], w["other"]
+            notes.append(
+                f"\n{m}, {op}: own fix was {a['own_fixed'][0]} of {a['own_fixed'][1]} on the "
+                f'{a["problems"]} problems worded "correctly passes over" that had a wrong first '
+                f"answer, where new attempts were right {fmt_rate(a['new_right'])} of the time "
+                f"(counted once per wrong first answer), and {b['own_fixed'][0]} of "
+                f"{b['own_fixed'][1]} on the other {b['problems']} such problems "
+                f"({fmt_rate(b['new_right'])}). Descriptive, added after the runs."
+            )
+    return lines + notes
 
 
 def tolerance_table(summary: dict) -> list[str]:
@@ -257,6 +329,7 @@ SECTIONS = (
     probe_table,
     chain_table,
     own_answer_table,
+    exact_test_table,
     tolerance_table,
 )
 

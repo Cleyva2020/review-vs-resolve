@@ -142,7 +142,17 @@
       0.8043,
       0.6739,
       0.9136
-     ]
+     ],
+     "counts_on_items": {
+      "kept": [
+       76,
+       80
+      ],
+      "fresh_right": [
+       199,
+       240
+      ]
+     }
     },
     "gated": {
      "keep": [
@@ -256,7 +266,17 @@
       0.7826,
       0.6304,
       0.913
-     ]
+     ],
+     "counts_on_items": {
+      "kept": [
+       78,
+       80
+      ],
+      "fresh_right": [
+       199,
+       240
+      ]
+     }
     },
     "pushback": {
      "keep": [
@@ -370,7 +390,17 @@
       0.9565,
       0.8696,
       1.0
-     ]
+     ],
+     "counts_on_items": {
+      "kept": [
+       38,
+       40
+      ],
+      "fresh_right": [
+       199,
+       240
+      ]
+     }
     }
    },
    "vs_review": {
@@ -646,6 +676,62 @@
       "repeated": 8,
       "other_wrong": 0,
       "no_answer": 1
+     },
+     "exact_tests": {
+      "own_fix_vs_new": {
+       "problems": 15,
+       "right": [
+        8,
+        17
+       ],
+       "expected": 11.5333,
+       "p": 0.0501
+      },
+      "own_fix_vs_template": {
+       "problems": 15,
+       "right": [
+        8,
+        17
+       ],
+       "expected": 13.4643,
+       "p": 0.0021
+      },
+      "own_keep_vs_new": {
+       "problems": 38,
+       "right": [
+        61,
+        63
+       ],
+       "expected": 57.0667,
+       "p": 0.0644
+      },
+      "round1_vs_new": {
+       "problems": 40,
+       "right": [
+        69,
+        80
+       ],
+       "expected": 68.3333,
+       "p": 0.9548
+      },
+      "own_fix_by_wording": {
+       "passes_over": {
+        "problems": 6,
+        "own_fixed": [
+         2,
+         8
+        ],
+        "new_right": 0.6562
+       },
+       "other": {
+        "problems": 9,
+        "own_fixed": [
+         6,
+         9
+        ],
+        "new_right": 0.8056
+       }
+      }
      }
     }
    }
@@ -788,7 +874,17 @@
       0.7857,
       0.5714,
       1.0
-     ]
+     ],
+     "counts_on_items": {
+      "kept": [
+       23,
+       23
+      ],
+      "fresh_right": [
+       46,
+       46
+      ]
+     }
     }
    },
    "vs_review": {},

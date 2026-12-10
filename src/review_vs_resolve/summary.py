@@ -175,9 +175,12 @@ def summarize_operator(
     seeded = [t for t in trials if t.model == model and t.phase == "seeded" and t.op == op]
     wrong_cells = [outcomes(seeded, ids, state=s) for s in SEEDED_WRONG]
     against = np.array([slip_against_evidence(items[i]) for i in ids])
+    reviewed = ~np.isnan(r["keep"]) & ~np.isnan(r["fix"])
+    on = {ids[k] for k in np.flatnonzero(reviewed)}
+    kept = [t.right for t in seeded if t.state == "correct" and t.item in on]
     return {
         **{name: ci(v) for name, v in r.items()},
-        "n_items": int(np.sum(~np.isnan(r["keep"]) & ~np.isnan(r["fix"]))),
+        "n_items": int(reviewed.sum()),
         "after_one_round": ci(p * r["keep"] + (1 - p) * r["fix"]),
         "keep_minus_p": ci(r["keep"] - p),
         "fix_minus_p": ci(r["fix"] - p),
@@ -192,6 +195,13 @@ def summarize_operator(
         ],
         "fix_slip_against_evidence": ci(r["fix_slip"][against]),
         "fix_slip_other": ci(r["fix_slip"][~against]),
+        "counts_on_items": {
+            "kept": [int(sum(kept)), len(kept)],
+            "fresh_right": [
+                int(np.nansum(matrix[reviewed])),
+                int(np.sum(~np.isnan(matrix[reviewed]))),
+            ],
+        },
     }
 
 
@@ -304,6 +314,7 @@ def summarize_chains(
         "accuracy": [ci(data.observed[:, r]) for r in range(rounds + 1)],
         "same_problems": same_problems(data, p_later, arrays[op]["fix"]),
         "own_wrong_round1": own_wrong_outcomes(trials, model, op),
+        "exact_tests": exact_tests(trials, items, model, op, states),
     }
 
 
@@ -484,6 +495,75 @@ def same_problems(data: stats.ChainData, p_later: np.ndarray, seeded_fix: np.nda
         "own_fix_minus_later": ratio_ci(fixed - wrong * q, wrong),
         "own_keep_minus_later": ratio_ci(kept - right * q, right),
         "seeded_fix": ratio_ci(seeded_weight * np.nan_to_num(seeded_fix), seeded_weight),
+    }
+
+
+def right_by_item(trials) -> dict[str, list[bool]]:
+    """Right or not for each of the given trials, grouped by item."""
+    out: dict[str, list[bool]] = {}
+    for t in trials:
+        out.setdefault(t.item, []).append(t.right)
+    return out
+
+
+def exact_test(focus: dict[str, list[bool]], other: dict[str, list[bool]]) -> dict:
+    """Focus outcomes against other outcomes on the same problems, by the exact stratified test
+    with the problem as stratum. Problems without other outcomes are left out."""
+    strata = [
+        (len(f) + len(other[i]), sum(f) + sum(other[i]), len(f), sum(f))
+        for i, f in focus.items()
+        if other.get(i)
+    ]
+    observed, expected, p = stats.exact_stratified_test(strata)
+    return {
+        "problems": len(strata),
+        "right": [observed, sum(n for _, _, n, _ in strata)],
+        "expected": round(expected, 4),
+        "p": round(p, 4),
+    }
+
+
+def own_fix_by_wording(items: dict, fix: dict, new: dict) -> dict:
+    """Own fix on the problems worded "correctly passes over" and on the rest, beside new attempts
+    there, counted once per wrong first answer."""
+    out = {}
+    for name, wording in (("passes_over", True), ("other", False)):
+        here = {i: v for i, v in fix.items() if passes_over(items[i]) == wording and new.get(i)}
+        wrong = sum(len(v) for v in here.values())
+        later = sum(len(v) * sum(new[i]) / len(new[i]) for i, v in here.items())
+        out[name] = {
+            "problems": len(here),
+            "own_fixed": [int(sum(sum(v) for v in here.values())), wrong],
+            "new_right": round(later / wrong, 4) if wrong else None,
+        }
+    return out
+
+
+def exact_tests(trials: list[stats.Trial], items: dict, model: str, op: str, states: dict) -> dict:
+    """Round 1 on the model's own answers against new attempts (fresh attempts not used as first
+    answers) and against template wrong turns under the same operator, on the same problems, by
+    exact stratified tests: over a few problems a bootstrap interval is too narrow. Descriptive,
+    added after the runs."""
+    first_n = max(c for _, c in states) + 1
+    new = right_by_item(
+        t for t in trials if t.model == model and t.phase == "fresh" and t.sample >= first_n
+    )
+    shown_wrong = right_by_item(
+        t
+        for t in trials
+        if (t.model, t.phase, t.op) == (model, "seeded", op) and t.state in SEEDED_WRONG
+    )
+    after: dict[str, dict[str, list[bool]]] = {"keep": {}, "fix": {}, "all": {}}
+    for (item, _), seq in states.items():
+        if len(seq) > 1:
+            for group in ("keep" if seq[0] else "fix", "all"):
+                after[group].setdefault(item, []).append(seq[1])
+    return {
+        "own_fix_vs_new": exact_test(after["fix"], new),
+        "own_fix_vs_template": exact_test(after["fix"], shown_wrong),
+        "own_keep_vs_new": exact_test(after["keep"], new),
+        "round1_vs_new": exact_test(after["all"], new),
+        "own_fix_by_wording": own_fix_by_wording(items, after["fix"], new),
     }
 
 
