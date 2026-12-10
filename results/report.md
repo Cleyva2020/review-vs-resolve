@@ -124,3 +124,22 @@ qwen3.5:4b, review: own fix was 2 of 8 on the 6 problems worded "correctly passe
 | 1.0 | gemma4:12b | 0.99 [0.96, 1.00] | 1.00 [1.00, 1.00] | 0.87 [0.74, 1.00] | 1.00 [1.00, 1.00] | 0.000 [0.000, 0.000] |
 | 2.0 | qwen3.5:4b | 0.83 [0.77, 0.89] | 0.95 [0.89, 1.00] | 0.84 [0.75, 0.91] | 0.95 [0.91, 0.98] | 0.116 [0.067, 0.172] |
 | 2.0 | gemma4:12b | 0.99 [0.96, 1.00] | 1.00 [1.00, 1.00] | 0.87 [0.74, 1.00] | 1.00 [1.00, 1.00] | 0.000 [0.000, 0.000] |
+
+## The second batch (PREDICTIONS.md, addendum 4)
+
+New problems, registered before any was sent: 110 of 110 have all 8 replies (6 fresh attempts, and one `review` round after fresh attempts 0 and 1), and only those count. New attempts are fresh attempts 2 to 5.
+
+**P8: confirmed.** After a wrong first answer, `review` ended right in 12 of 35 cases on 32 problems, against 22.00 expected if it were right as often as a new attempt at the same problem (exact p = 0.000). Own fix 0.34 [0.19, 0.52], new attempts 0.71 [0.63, 0.81], difference -0.37 [-0.53, -0.21]: each problem counted once per wrong first answer, with 95% bootstrap intervals over problems.
+
+| Problems | round 1 after | against | problems | right | expected if no difference | exact p |
+|---|---|---|---|---|---|---|
+| second batch | own wrong answers (own fix) | new attempts | 32 | 12 of 35 | 22.00 | 0.000 |
+| second batch | own right answers (own keep) | new attempts | 107 | 179 of 185 | 162.67 | 0.000 |
+| second batch | all own answers | new attempts | 110 | 191 of 220 | 184.00 | 0.12 |
+| both batches (descriptive) | own wrong answers (own fix) | new attempts | 47 | 20 of 52 | 33.53 | 0.000 |
+| both batches (descriptive) | own right answers (own keep) | new attempts | 145 | 240 of 248 | 219.73 | 0.000 |
+| both batches (descriptive) | all own answers | new attempts | 150 | 260 of 300 | 252.33 | 0.14 |
+
+Second batch, by wording (descriptive): own fix was 2 of 14 on the 11 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.59 of the time, and 10 of 21 on the other 21 (0.80).
+
+Both batches (descriptive), by wording (descriptive): own fix was 4 of 22 on the 17 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.61 of the time, and 16 of 30 on the other 30 (0.80).

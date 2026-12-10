@@ -1739,5 +1739,128 @@
     null
    ]
   }
+ },
+ "second_batch": {
+  "problems": 110,
+  "complete": 110,
+  "p8": {
+   "problems": 32,
+   "right": [
+    12,
+    35
+   ],
+   "expected": 22.0,
+   "p": 0.0001,
+   "verdict": "confirmed"
+  },
+  "own_fix": [
+   0.3429,
+   0.1852,
+   0.5161
+  ],
+  "new_right": [
+   0.7143,
+   0.6296,
+   0.8056
+  ],
+  "difference": [
+   -0.3714,
+   -0.5291,
+   -0.2083
+  ],
+  "second_batch": {
+   "own_fix_vs_new": {
+    "problems": 32,
+    "right": [
+     12,
+     35
+    ],
+    "expected": 22.0,
+    "p": 0.0001
+   },
+   "own_keep_vs_new": {
+    "problems": 107,
+    "right": [
+     179,
+     185
+    ],
+    "expected": 162.6667,
+    "p": 0.0
+   },
+   "round1_vs_new": {
+    "problems": 110,
+    "right": [
+     191,
+     220
+    ],
+    "expected": 184.0,
+    "p": 0.1246
+   },
+   "own_fix_by_wording": {
+    "passes_over": {
+     "problems": 11,
+     "own_fixed": [
+      2,
+      14
+     ],
+     "new_right": 0.5893
+    },
+    "other": {
+     "problems": 21,
+     "own_fixed": [
+      10,
+      21
+     ],
+     "new_right": 0.7976
+    }
+   }
+  },
+  "pooled": {
+   "own_fix_vs_new": {
+    "problems": 47,
+    "right": [
+     20,
+     52
+    ],
+    "expected": 33.5333,
+    "p": 0.0
+   },
+   "own_keep_vs_new": {
+    "problems": 145,
+    "right": [
+     240,
+     248
+    ],
+    "expected": 219.7333,
+    "p": 0.0
+   },
+   "round1_vs_new": {
+    "problems": 150,
+    "right": [
+     260,
+     300
+    ],
+    "expected": 252.3333,
+    "p": 0.1406
+   },
+   "own_fix_by_wording": {
+    "passes_over": {
+     "problems": 17,
+     "own_fixed": [
+      4,
+      22
+     ],
+     "new_right": 0.6136
+    },
+    "other": {
+     "problems": 30,
+     "own_fixed": [
+      16,
+      30
+     ],
+     "new_right": 0.8
+    }
+   }
+  }
  }
 }
