@@ -230,7 +230,7 @@ def own_answer_notes(m: str, op: str, c: dict) -> list[str]:
         f"answer), and template wrong turns were fixed {fmt(w['seeded_fix'])} of the time, "
         f"against {fmt(c['own_fix'])} for the model's own wrong answers: own fix minus "
         f"fresh attempts {fmt(w['own_fix_minus_later'])}, for which the exact test below "
-        f"gives p = {fmt_p(c['exact_tests']['own_fix_vs_new']['p'])}. Where the first answer "
+        f"gives {p_is(c['exact_tests']['own_fix_vs_new']['p'])}. Where the first answer "
         f"was right, fresh attempts were right {fmt(w['later_right_after_right'])}. "
         "Descriptive, added after the runs.",
         f'\n{m}, {op}: without the assay problems worded "correctly passes over" '
@@ -255,7 +255,16 @@ EXACT_TESTS = (
 
 
 def fmt_p(p: float) -> str:
+    """Two decimals from 0.1, three below it, and "< 0.001" rather than 0.000."""
+    if p < 0.001:
+        return "< 0.001"
     return f"{p:.2f}" if p >= 0.1 else f"{p:.3f}"
+
+
+def p_is(p: float, name: str = "p") -> str:
+    """'p = 0.050' or 'p < 0.001', for a sentence."""
+    shown = fmt_p(p)
+    return f"{name} {shown}" if shown.startswith("<") else f"{name} = {shown}"
 
 
 def fmt_rate(x: float | None) -> str:

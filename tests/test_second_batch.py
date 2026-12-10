@@ -11,6 +11,7 @@ from review_vs_resolve.items import SEEDED_WRONG, generate
 from review_vs_resolve.run import fresh_jobs, run_chains, transcript_path
 from review_vs_resolve.second_batch import analyse, section
 from review_vs_resolve.simulate import Truth, simulated_completion
+from review_vs_resolve.tables import fmt_p, p_is
 from review_vs_resolve.verdicts import p8_verdict
 
 SETTINGS = Settings("sim")
@@ -68,6 +69,7 @@ def test_a_planted_review_deficit_is_found_and_incomplete_problems_are_left_out(
     assert s["difference"][1] <= gap <= s["difference"][2]
     report = section({"second_batch": s})
     assert "**P8: confirmed.**" in report and "| both batches (descriptive) |" in report
+    assert "0.000" not in report and "\nBoth batches, by wording (descriptive):" in report
 
 
 def test_equal_rates_are_not_rejected_more_often_than_the_nominal_rate(tmp_path):
@@ -88,3 +90,17 @@ def test_equal_rates_are_not_rejected_more_often_than_the_nominal_rate(tmp_path)
 def test_p8_verdict_needs_both_the_direction_and_p(right, expected, p, verdict):
     assert p8_verdict({"right": [right, 10], "expected": expected, "p": p}) == verdict
     assert p8_verdict({"right": [0, 0], "expected": 0.0, "p": 1.0}) == "not tested"
+
+
+@pytest.mark.parametrize(
+    ("p", "cell", "prose"),
+    [
+        (0.0, "< 0.001", "p < 0.001"),
+        (0.0009, "< 0.001", "p < 0.001"),
+        (0.001, "0.001", "p = 0.001"),
+        (0.0501, "0.050", "p = 0.050"),
+        (0.12, "0.12", "p = 0.12"),
+    ],
+)
+def test_a_p_value_is_never_printed_as_zero(p, cell, prose):
+    assert (fmt_p(p), p_is(p)) == (cell, prose)

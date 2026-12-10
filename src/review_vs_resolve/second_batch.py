@@ -11,7 +11,7 @@ import numpy as np
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.run import load_items
 from review_vs_resolve.summary import exact_tests, later_fresh_p, ratio_ci
-from review_vs_resolve.tables import EXACT_TESTS, fmt_p, fmt_rate
+from review_vs_resolve.tables import EXACT_TESTS, fmt_p, fmt_rate, p_is
 from review_vs_resolve.verdicts import fmt, p8_verdict
 
 MODEL, OP = "qwen3.5:4b", "review"
@@ -94,7 +94,7 @@ def section(summary: dict) -> str:
         f"**P8: {p8['verdict']}.** After a wrong first answer, `review` ended right in "
         f"{p8['right'][0]} of {p8['right'][1]} cases on {p8['problems']} problems, against "
         f"{p8['expected']:.2f} expected if it were right as often as a new attempt at the same "
-        f"problem (exact p = {fmt_p(p8['p'])}). Own fix {fmt(s['own_fix'])}, new attempts "
+        f"problem ({p_is(p8['p'], 'exact p')}). Own fix {fmt(s['own_fix'])}, new attempts "
         f"{fmt(s['new_right'])}, difference {fmt(s['difference'])}: each problem counted once "
         "per wrong first answer, with 95% bootstrap intervals over problems.",
         "",
@@ -112,7 +112,8 @@ def section(summary: dict) -> str:
             )
         a, b = (s[key]["own_fix_by_wording"][w] for w in ("passes_over", "other"))
         notes.append(
-            f"\n{name.capitalize()}, by wording (descriptive): own fix was {a['own_fixed'][0]} of "
+            f"\n{name.removesuffix(' (descriptive)').capitalize()}, by wording (descriptive): "
+            f"own fix was {a['own_fixed'][0]} of "
             f"{a['own_fixed'][1]} on the {a['problems']} problems worded "
             '"correctly passes over" that had a wrong first answer, where new attempts were right '
             f"{fmt_rate(a['new_right'])} of the time, and {b['own_fixed'][0]} of "
