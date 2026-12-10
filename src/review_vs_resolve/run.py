@@ -36,6 +36,24 @@ def load_items(path: Path) -> list[Item]:
     return [Item.from_json(r) for r in json.loads(path.read_text())]
 
 
+def drop_repeats(items: list[Item], earlier: list[Item]) -> list[Item]:
+    """The items whose setting, evidence, format and three rates repeat neither an earlier item
+    set nor an item before them, so that a new batch asks only problems not asked before."""
+
+    def key(i: Item) -> tuple:
+        return i.scenario, i.evidence, i.fa_format, i.base, i.hit, i.fa
+
+    seen = {key(i): i.item_id for i in earlier}
+    kept = []
+    for item in items:
+        if key(item) in seen:
+            print(f"dropped {item.item_id}: it repeats {seen[key(item)]}")
+        else:
+            seen[key(item)] = item.item_id
+            kept.append(item)
+    return kept
+
+
 def transcript_path(results: Path, model: str) -> Path:
     return results / "transcripts" / f"{model.replace(':', '-')}.jsonl"
 
@@ -86,7 +104,8 @@ def run_chains(
     """Multi-round runs from the model's own fresh answers, keeping the full history.
 
     Returns the number of requests still to be sent. A reply that is missing (or failed) stops
-    its chain, and the chain's later rounds, which depend on it, count as missing too.
+    its chain, and the chain's later rounds, which depend on it, count as missing too; a chain
+    whose first answer is missing counts all its rounds as missing.
     """
     missing = 0
     fresh = {
@@ -104,6 +123,7 @@ def run_chains(
             for c in range(chains)
             if (item.item_id, c) in fresh
         }
+        missing += rounds * (len(items) * chains - len(histories))
         for t in range(1, rounds + 1):
             turn = {"role": "user", "content": prompts.operator(op)}
             jobs = [
@@ -150,6 +170,13 @@ def command_line() -> argparse.ArgumentParser:
     make.add_argument("--n", type=int, required=True)
     make.add_argument("--cells", nargs="*", default=[f"{e}-{f}" for e, f in CELLS])
     make.add_argument("--out", type=Path, required=True)
+    make.add_argument(
+        "--exclude",
+        type=Path,
+        nargs="*",
+        default=[],
+        help="drop problems that repeat one in these item files or an earlier one of the new set",
+    )
     go = sub.add_parser("run", help="check the run plan against the transcripts, or query a model")
     go.add_argument("--model", required=True)
     go.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
@@ -178,6 +205,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.command == "items":
         cells = tuple(tuple(c.split("-")) for c in args.cells)
         items = generate(args.seed, args.n, cells)
+        if args.exclude:
+            earlier = [i for path in args.exclude for i in load_items(path)]
+            items = drop_repeats(items, earlier)
+            print(f"{args.n - len(items)} of {args.n} problems dropped as repeats")
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps([i.to_json() for i in items], indent=1) + "\n")
         return

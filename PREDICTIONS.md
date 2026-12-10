@@ -374,3 +374,78 @@ for speculative decoding. The run was stopped part-way.
 - On those 23 problems `gemma4:12b` was right on every fresh attempt. So its keep - p cannot be
   positive, and its net effect reduces to keep - 1.
 - P2(c) compares a full model with a partial one.
+
+## Addendum 4: the second batch
+
+Written on 2026-12-10, after the first batch had been analysed and before any request of the
+second batch was sent. Everything above this addendum is unchanged.
+
+**Question.** In the first batch, `review` fixed 8 of the 17 wrong first answers of
+`qwen3.5:4b`, while new attempts at the same problems were right 0.74 of the time (exact
+p = 0.050). That comparison was chosen after the results, and most of the gap came from
+problems with one wording. The second batch asks whether the gap holds on new problems, with
+the same protocol and this one comparison registered in advance. It adds no model, operator,
+template, probe, round, figure or analysis beyond what is listed here. Whatever its result,
+nothing is run after the second batch.
+
+**Problems.** `run items --seed 20261210 --n 120 --cells neg-rate neg-spec two-spec`: the same
+frozen generator and the same three difficulty cells as the first batch, with 10 problems per
+setting and cell. A problem is dropped if it has the same setting, evidence, format, base rate,
+hit rate and false-alarm rate as a pilot problem, a first-batch problem or an earlier problem
+of the second batch (`--exclude`, `make items`). 10 of the 120 were dropped: 4 repeat a
+first-batch problem, 6 repeat an earlier problem of the second batch, and none repeats a pilot
+problem. The other 110 are in `results/batch2/items.json`; 20 of them use the "correctly passes
+over" wording (the assay setting, with the false-alarm rate stated as a specificity).
+
+**Requests.** `qwen3.5:4b` only. Per problem: 6 fresh attempts (K_f = 6) and one `review`
+round after fresh attempts 0 and 1 (M = 2, R = 1). That is 8 requests per problem and 880 in
+all: 660 fresh attempts and 220 `review` replies. In the first batch 17 of 80 first answers
+were wrong, so about 47 wrong first answers are expected.
+- Wording, sampling settings, scoring and tolerance are unchanged.
+- So are the server settings of addendum 3: one request at a time, a 4096-token context, one
+  model loaded. The longest conversation is a round-1 chain, which in the first batch was at
+  most 1878 tokens.
+- Before any request is sent, the server version and the model's metadata are checked against
+  `results/models.json` (Ollama 0.40.21). If either differs, nothing is sent.
+
+**Order, time limit and stop rule.**
+- The batch is sent in three parts: the first 48 problems, the first 96, then all 110. Each
+  part sends its fresh attempts and then its `review` rounds (`make send-second-batch`).
+- Sending stops four hours after the first request, whatever is left. In the first batch,
+  round-1 `review` replies took 10.5 s each at one request in flight, and fresh attempts are
+  about as long, so the run is expected to take about 2.5 hours.
+- A memory guard stops the run if free memory falls under 30%. A stopped run may resume from
+  the cache only within the same four hours.
+- A problem counts only if all 8 of its replies exist. Any other problem is left out of every
+  analysis.
+- The analysis code for this addendum is committed before the second batch is complete, and no
+  reply of the second batch is scored before that commit.
+
+**P8 (registered). Review fixes the model's own wrong answers less often than a new attempt.**
+On problems where the model's own first answer is wrong, a `review` round ends right less often
+than a new attempt at the same problem.
+- Test: `analysis.exact_stratified_test` with the problem as stratum, on the second batch alone.
+  The focus outcomes are the round-1 `review` replies after a wrong first answer. They are
+  compared with fresh attempts 2 to 5 of the same problem, as `exact_tests()["own_fix_vs_new"]`
+  in `summary.py` computes.
+- Confirmed if the `review` outcomes are below their expectation and the two-sided p < 0.05.
+  Refuted if they are at or above their expectation. Inconclusive otherwise.
+
+**Reported beside P8, with no verdict.**
+- Own fix minus new attempts, each problem counted once per wrong first answer, with its 95%
+  bootstrap interval over problems.
+- The same test on both batches pooled. It is labelled descriptive, because the first batch
+  suggested the hypothesis.
+- The split by wording: the problems worded "correctly passes over" against the rest.
+- The other rows the same function gives, for the second batch and for both batches pooled:
+  own keep against new attempts, and all own answers after one round against new attempts.
+
+**How each outcome will be read.**
+- Confirmed: review fixes the model's own errors less often than solving the problem again.
+- Otherwise: review was no better than solving again, and the interval on the difference says
+  how large a gap is still possible. If the `review` outcomes are above their expectation with
+  p < 0.05, that is reported as review fixing them more often.
+
+**What the second batch cannot test.** It has no template turns, so own fix against template
+wrong turns is not repeated. Like the first batch's chains, it rests on one model, one operator
+and one round.
