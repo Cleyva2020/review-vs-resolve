@@ -9,7 +9,7 @@ from review_vs_resolve import analysis, prompts
 from review_vs_resolve.client import Cache, Settings, run_requests
 from review_vs_resolve.items import SEEDED_WRONG, generate
 from review_vs_resolve.run import fresh_jobs, run_chains, transcript_path
-from review_vs_resolve.second_batch import analyse, section
+from review_vs_resolve.second_batch import analyse, cut_off, section
 from review_vs_resolve.simulate import Truth, simulated_completion
 from review_vs_resolve.tables import fmt_p, p_is
 from review_vs_resolve.verdicts import p8_verdict
@@ -104,3 +104,20 @@ def test_p8_verdict_needs_both_the_direction_and_p(right, expected, p, verdict):
 )
 def test_a_p_value_is_never_printed_as_zero(p, cell, prose):
     assert (fmt_p(p), p_is(p)) == (cell, prose)
+
+
+def test_cut_off_replies_are_counted_by_kind():
+    def trial(phase, sample, right, cut, op=""):
+        outcome = "right" if right else "wrong"
+        return analysis.Trial(
+            "m", phase, "i", "", op, sample, int(phase == "chain"), None, outcome, outcome, cut
+        )
+
+    trials = [
+        trial("fresh", 0, False, False),
+        trial("fresh", 1, True, False),
+        trial("fresh", 2, False, True),
+        trial("chain", 0, False, True, "review"),
+        trial("chain", 1, False, True, "review"),
+    ]
+    assert cut_off(trials, "m") == {"fresh": 1, "review_after_wrong": 1, "review_after_right": 1}

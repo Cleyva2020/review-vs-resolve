@@ -1861,6 +1861,11 @@
      "new_right": 0.8
     }
    }
+  },
+  "cut_off": {
+   "fresh": 0,
+   "review_after_wrong": 3,
+   "review_after_right": 4
   }
  }
 }

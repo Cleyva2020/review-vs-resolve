@@ -34,6 +34,7 @@ class Trial:
     value: float | None
     outcome: str  # right | wrong | unparseable
     label: str  # right, a fallacy name, other, or unparseable
+    cut: bool = False  # the reply stopped at the reply limit
 
     @property
     def right(self) -> bool:
@@ -65,6 +66,7 @@ def load_trials(
                         value=value,
                         outcome=outcome(value, item, tolerance),
                         label=label(value, item, tolerance),
+                        cut=record["response"].get("finish_reason") == "length",
                     )
                 )
     return trials

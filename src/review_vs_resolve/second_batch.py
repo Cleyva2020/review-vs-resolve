@@ -49,6 +49,18 @@ def own_fix_minus_new(trials: list[stats.Trial], ids: list[str], model: str) -> 
     return {k: ratio_ci(v, wrong) for k, v in rates.items()}
 
 
+def cut_off(trials: list[stats.Trial], model: str) -> dict[str, int]:
+    """Replies that stopped at the reply limit, by kind: a count of the data, not a test."""
+    first = {(t.item, t.sample): t.right for t in trials if t.model == model and t.phase == "fresh"}
+    count = {"fresh": 0, "review_after_wrong": 0, "review_after_right": 0}
+    for t in trials:
+        if t.model == model and t.cut and t.phase == "fresh":
+            count["fresh"] += 1
+        elif t.model == model and t.cut and (t.phase, t.op) == ("chain", OP):
+            count["review_after_right" if first[t.item, t.sample] else "review_after_wrong"] += 1
+    return count
+
+
 def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:
     """P8 on the complete problems of the second batch, and the rows beside it, for the second
     batch alone and pooled with the first (descriptive: the first batch suggested P8)."""
@@ -63,6 +75,7 @@ def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:
         **own_fix_minus_new(trials, ids, model),
         "second_batch": batch,
         "pooled": same_problem_tests(first[0] + trials, first[1] | second[1], model),
+        "cut_off": cut_off(trials, model),
     }
 
 
@@ -82,7 +95,8 @@ def section(summary: dict) -> str:
     """The report section on the second batch; empty while there is none."""
     if not (s := summary.get("second_batch")):
         return ""
-    p8 = s["p8"]
+    p8, cut = s["p8"], s["cut_off"]
+    review = cut["review_after_wrong"] + cut["review_after_right"]
     lines = [
         "",
         "## The second batch (PREDICTIONS.md, addendum 4)",
@@ -90,6 +104,11 @@ def section(summary: dict) -> str:
         f"New problems, registered before any was sent: {s['complete']} of {s['problems']} have "
         "all 8 replies (6 fresh attempts, and one `review` round after fresh attempts 0 and 1), "
         "and only those count. New attempts are fresh attempts 2 to 5.",
+        "",
+        f"Replies that stopped at the 1200-token reply limit count as wrong: {review} `review` "
+        f"replies ({cut['review_after_wrong']} after a wrong first answer, "
+        f"{cut['review_after_right']} after a right one) and {cut['fresh'] or 'no'} fresh "
+        "attempts.",
         "",
         f"**P8: {p8['verdict']}.** After a wrong first answer, `review` ended right in "
         f"{p8['right'][0]} of {p8['right'][1]} cases on {p8['problems']} problems, against "

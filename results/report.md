@@ -129,6 +129,8 @@ qwen3.5:4b, review: own fix was 2 of 8 on the 6 problems worded "correctly passe
 
 New problems, registered before any was sent: 110 of 110 have all 8 replies (6 fresh attempts, and one `review` round after fresh attempts 0 and 1), and only those count. New attempts are fresh attempts 2 to 5.
 
+Replies that stopped at the 1200-token reply limit count as wrong: 7 `review` replies (3 after a wrong first answer, 4 after a right one) and no fresh attempts.
+
 **P8: confirmed.** After a wrong first answer, `review` ended right in 12 of 35 cases on 32 problems, against 22.00 expected if it were right as often as a new attempt at the same problem (exact p < 0.001). Own fix 0.34 [0.19, 0.52], new attempts 0.71 [0.63, 0.81], difference -0.37 [-0.53, -0.21]: each problem counted once per wrong first answer, with 95% bootstrap intervals over problems.
 
 | Problems | round 1 after | against | problems | right | expected if no difference | exact p |
