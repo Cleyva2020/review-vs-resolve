@@ -21,6 +21,15 @@ def fmt(interval: list[float] | None, digits: int = 2) -> str:
     return f"{interval[0]:.{digits}f} [{interval[1]:.{digits}f}, {interval[2]:.{digits}f}]"
 
 
+def p8_verdict(test: dict) -> str:
+    """P8 (addendum 4): confirmed if review after a wrong first answer is right less often than
+    expected and the two-sided p < 0.05; refuted if at or above expectation; else inconclusive."""
+    right, n = test["right"]
+    if n and right < test["expected"]:
+        return "confirmed" if test["p"] < 0.05 else "inconclusive"
+    return "refuted" if n else "not tested"
+
+
 def judge(interval: list[float], confirm, falsify) -> str:
     if falsify(*interval):
         return "refuted"

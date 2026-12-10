@@ -4,7 +4,8 @@
 
 Every number in the README comes from results/summary.json or results/report.md, which this
 module regenerates without a model server. summary.py computes the numbers, verdicts.py applies
-the pre-registered criteria, tables.py writes the report and figures.py draws the figures.
+the pre-registered criteria, tables.py writes the report and figures.py draws the figures;
+second_batch.py adds the second batch (results/batch2) at the end of the summary and report.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import matplotlib
 import numpy as np
 
 from review_vs_resolve.figures import figure_main, figure_rounds
+from review_vs_resolve.second_batch import second_batch, section
 from review_vs_resolve.summary import summarize
 from review_vs_resolve.tables import tables
 
@@ -39,13 +41,17 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     matplotlib.use("Agg")
     summary = summarize(args.results)
+    batch = second_batch(args.results)
+    if batch:
+        summary["second_batch"] = batch
     args.figures.mkdir(parents=True, exist_ok=True)
     text = json.dumps(plain_json(summary), indent=1, allow_nan=False)
     (args.results / "summary.json").write_text(text + "\n")
-    (args.results / "report.md").write_text(tables(summary))
+    report = tables(summary) + section(summary)
+    (args.results / "report.md").write_text(report)
     figure_main(summary, args.figures / "main.png")
     figure_rounds(summary, args.figures / "rounds.png")
-    print(tables(summary))
+    print(report)
 
 
 if __name__ == "__main__":
