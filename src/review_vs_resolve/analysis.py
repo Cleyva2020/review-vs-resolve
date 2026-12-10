@@ -35,6 +35,7 @@ class Trial:
     outcome: str  # right | wrong | unparseable
     label: str  # right, a fallacy name, other, or unparseable
     cut: bool = False  # the reply stopped at the reply limit
+    tokens: int | None = None  # generated tokens, as the server or tool reported them
 
     @property
     def right(self) -> bool:
@@ -66,7 +67,8 @@ def load_trials(
                         value=value,
                         outcome=outcome(value, item, tolerance),
                         label=label(value, item, tolerance),
-                        cut=record["response"].get("finish_reason") == "length",
+                        cut=record["response"].get("finish_reason") in ("length", "max_tokens"),
+                        tokens=record["response"].get("usage", {}).get("completion_tokens"),
                     )
                 )
     return trials

@@ -1867,5 +1867,306 @@
    "review_after_wrong": 3,
    "review_after_right": 4
   }
+ },
+ "larger": {
+  "pilot": {
+   "qwen3.5:9b": {
+    "steps": [
+     {
+      "level": 3,
+      "limit": 1200,
+      "phase": "fresh",
+      "right": 22,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": 1200,
+      "phase": "fresh",
+      "right": 19,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": 1200,
+      "phase": "review",
+      "right": 19,
+      "cut": 5
+     },
+     {
+      "level": 4,
+      "limit": 1600,
+      "phase": "fresh",
+      "right": 23,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": 1600,
+      "phase": "fresh",
+      "right": 18,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": 1600,
+      "phase": "review",
+      "right": 20,
+      "cut": 1
+     }
+    ],
+    "decision": "level 6, reply limit 1600; largest loaded size 10.0 GB",
+    "replies": 144,
+    "size": {
+     "first_gb": 7.6,
+     "largest_gb": 10.0,
+     "not_run": null
+    }
+   },
+   "gemma4:12b": {
+    "steps": [],
+    "decision": "not run: its loaded size reached 13 GB (limit 10 GB) 36 s into its pilot, after one reply",
+    "replies": 1,
+    "size": {
+     "first_gb": 7.7,
+     "largest_gb": 13.0,
+     "not_run": "its loaded size reached 13 GB (limit 10 GB) 36 s into its pilot, after one reply"
+    }
+   },
+   "claude-haiku-5-5": {
+    "steps": [
+     {
+      "level": 3,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 8,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 10,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 15,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 20,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     }
+    ],
+    "decision": "ceiling",
+    "replies": 168,
+    "size": null
+   },
+   "claude-sonnet-5-5": {
+    "steps": [
+     {
+      "level": 3,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 8,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 10,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 15,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 20,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     }
+    ],
+    "decision": "ceiling",
+    "replies": 168,
+    "size": null
+   },
+   "claude-opus-5-5": {
+    "steps": [
+     {
+      "level": 3,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 8,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 10,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 15,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 20,
+      "limit": null,
+      "phase": "fresh",
+      "right": 23,
+      "cut": 0
+     }
+    ],
+    "decision": "ceiling",
+    "replies": 168,
+    "size": null
+   },
+   "claude-fable-5-2": {
+    "steps": [
+     {
+      "level": 3,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 4,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 6,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 8,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 10,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 15,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     },
+     {
+      "level": 20,
+      "limit": null,
+      "phase": "fresh",
+      "right": 24,
+      "cut": 0
+     }
+    ],
+    "decision": "ceiling",
+    "replies": 168,
+    "size": null
+   }
+  },
+  "main": {},
+  "p11_pooled": {
+   "difference": [
+    null,
+    null,
+    null
+   ],
+   "problems": 0,
+   "verdict": "not tested"
+  }
  }
 }

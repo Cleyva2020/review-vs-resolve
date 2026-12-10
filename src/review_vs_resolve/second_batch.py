@@ -6,59 +6,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
-
 from review_vs_resolve import analysis as stats
+from review_vs_resolve.own_answers import (
+    complete_problems,
+    cut_off,
+    own_fix_minus_new,
+    same_problem_tests,
+)
 from review_vs_resolve.run import load_items
-from review_vs_resolve.summary import exact_tests, later_fresh_p, ratio_ci
 from review_vs_resolve.tables import EXACT_TESTS, fmt_p, fmt_rate, p_is
 from review_vs_resolve.verdicts import fmt, p8_verdict
 
-MODEL, OP = "qwen3.5:4b", "review"
-FRESH, CHAINS = 6, 2  # fresh attempts per problem; the first CHAINS of them start a chain
+MODEL = "qwen3.5:4b"
 ROWS = [row for row in EXACT_TESTS if row[0] != "own_fix_vs_template"]
 NAMES = (("second batch", "second_batch"), ("both batches (descriptive)", "pooled"))
 Batch = tuple[list[stats.Trial], dict]
-
-
-def complete_problems(trials: list[stats.Trial], ids: list[str], model: str) -> list[str]:
-    """The problems with all eight replies: six fresh attempts and round 1 of both chains."""
-    need = {("fresh", s) for s in range(FRESH)} | {("chain", c) for c in range(CHAINS)}
-    have: dict[str, set] = {}
-    for t in trials:
-        if t.model == model and (t.phase, t.op, t.round) in (("fresh", "", 0), ("chain", OP, 1)):
-            have.setdefault(t.item, set()).add((t.phase, t.sample))
-    return [i for i in ids if need <= have.get(i, set())]
-
-
-def same_problem_tests(trials: list[stats.Trial], items: dict, model: str) -> dict:
-    """The rows of exact_tests() that need no template turns."""
-    tests = exact_tests(trials, items, model, OP, stats.chain_states(trials, model, OP))
-    return {k: v for k, v in tests.items() if k != "own_fix_vs_template"}
-
-
-def own_fix_minus_new(trials: list[stats.Trial], ids: list[str], model: str) -> dict:
-    """Own fix beside new attempts on the same problems, each problem counted once per wrong
-    first answer, with 95% bootstrap intervals over problems."""
-    data = stats.chain_data(trials, model, OP, ids)
-    q = later_fresh_p(trials, ids, model, stats.chain_states(trials, model, OP))
-    wrong = np.where(np.isnan(q), 0, data.start_wrong)
-    fixed = np.where(np.isnan(q), 0, data.fixed)
-    later = wrong * np.nan_to_num(q)
-    rates = {"own_fix": fixed, "new_right": later, "difference": fixed - later}
-    return {k: ratio_ci(v, wrong) for k, v in rates.items()}
-
-
-def cut_off(trials: list[stats.Trial], model: str) -> dict[str, int]:
-    """Replies that stopped at the reply limit, by kind: a count of the data, not a test."""
-    first = {(t.item, t.sample): t.right for t in trials if t.model == model and t.phase == "fresh"}
-    count = {"fresh": 0, "review_after_wrong": 0, "review_after_right": 0}
-    for t in trials:
-        if t.model == model and t.cut and t.phase == "fresh":
-            count["fresh"] += 1
-        elif t.model == model and t.cut and (t.phase, t.op) == ("chain", OP):
-            count["review_after_right" if first[t.item, t.sample] else "review_after_wrong"] += 1
-    return count
 
 
 def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:

@@ -145,3 +145,18 @@ Replies that stopped at the 1200-token reply limit count as wrong: 7 `review` re
 Second batch, by wording (descriptive): own fix was 2 of 14 on the 11 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.59 of the time, and 10 of 21 on the other 21 (0.80).
 
 Both batches, by wording (descriptive): own fix was 4 of 22 on the 17 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.61 of the time, and 16 of 30 on the other 30 (0.80).
+
+## Larger models (PREDICTIONS.md, addendum 5)
+
+Pilot: 24 problems per level (k results per problem), one fresh attempt each. A model's level is the first with at most 20 of 24 right; with none, it is at the ceiling and has no main run.
+
+| Model | Pilot (right of 24 by level; cut-off replies) | Decision |
+|---|---|---|
+| qwen3.5:9b | k=3: 22 of 24; k=4: 19 of 24; review: 5 cut; k=4 at 1600: 23 of 24; k=6 at 1600: 18 of 24; review: 1 cut | level 6, reply limit 1600; largest loaded size 10.0 GB |
+| gemma4:12b | no level complete; 1 reply | not run: its loaded size reached 13 GB (limit 10 GB) 36 s into its pilot, after one reply |
+| claude-haiku-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
+| claude-sonnet-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
+| claude-opus-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 23 of 24 | ceiling |
+| claude-fable-5-2 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
+
+Loaded sizes of the local models are the memory guard's readings of `ollama ps` every 2 s (GB of 10^9 bytes). From 10 GB up it shows whole GB, so a reading of 10.0 covers 9.95 to 10.99 GB.
