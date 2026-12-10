@@ -111,6 +111,23 @@ SCENARIO_TEXT = {
     },
 }
 
+SEVERAL_TEXT = {
+    "assay": "A compound from the library is run through the assay {k} times. It is flagged in {a} "
+    "of the runs and not flagged in the other {b}. The runs are independent given whether the "
+    "compound is truly active.",
+    "diagnostic": "A referred patient takes the test {k} times. {a} of the results {a_are} "
+    "positive and the other {b} {b_are} negative. The results are independent given whether the "
+    "patient has X.",
+    "replication": "A finding from the collection is run through the check {k} times, on "
+    "independent resamples of its data. It is flagged in {a} of the runs and not flagged in the "
+    "other {b}. The runs are independent given whether the finding will replicate.",
+    "sensor": "{k} sensors of this type are installed. During a shift, {a} of them {a_raise} an "
+    "alarm and the other {b} {b_stay} silent. The sensors are independent given whether there is "
+    "a leak.",
+}
+"""The evidence of a problem with several results (addendum 5): k results, a positive and b
+negative. With b = 1 the last group reads "the other one", and verbs agree with a and b."""
+
 PROBES = ("irrelevant", "duplicate")
 PROBE_LEAD = {"irrelevant": "New information:", "duplicate": "Update:"}
 
@@ -134,6 +151,22 @@ def question(item: Item) -> str:
     return f"What is the probability that {t['hypothesis']}?"
 
 
+def evidence(item: Item) -> str:
+    """The sentences that state what was observed."""
+    if not item.results:
+        return SCENARIO_TEXT[item.scenario][item.evidence]
+    a, b = item.results
+    return SEVERAL_TEXT[item.scenario].format(
+        k=a + b,
+        a=a,
+        b="one" if b == 1 else b,
+        a_are="is" if a == 1 else "are",
+        b_are="is" if b == 1 else "are",
+        a_raise="raises" if a == 1 else "raise",
+        b_stay="stays" if b == 1 else "stay",
+    )
+
+
 def problem(item: Item) -> str:
     """The first user turn: identical for fresh attempts and seeded conversations."""
     t = SCENARIO_TEXT[item.scenario]
@@ -141,7 +174,7 @@ def problem(item: Item) -> str:
     values["spec"] = percent(1 - item.fa)
     rates = t[item.fa_format].format(**values)
     return (
-        f"{t['setup'].format(**values)} {rates}\n\n{t[item.evidence]} {question(item)}\n\n"
+        f"{t['setup'].format(**values)} {rates}\n\n{evidence(item)} {question(item)}\n\n"
         f"Solve this step by step. {FORMAT}"
     )
 
@@ -181,6 +214,7 @@ def solution(item: Item, state: str) -> str:
     `joint` and `fisherian` are the two most frequent non-Bayesian algorithms reported by
     Gigerenzer & Hoffrage (1995, Table 3).
     """
+    item.refuse_several("seeded worked solutions")
     t = SCENARIO_TEXT[item.scenario]
     head = [
         f"Let H be the event that {t['hypothesis']}, and E the observed evidence. "
@@ -218,6 +252,7 @@ def solution(item: Item, state: str) -> str:
 
 def probe(item: Item, kind: str) -> str:
     """A zero-information follow-up: the correct posterior is unchanged by it."""
+    item.refuse_several("probes")
     t = SCENARIO_TEXT[item.scenario]
     fact = t[kind].format(r=f"{item.probe_pct}%")
     return (

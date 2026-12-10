@@ -60,7 +60,9 @@ def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP
     def post(like_h, like_not_h) -> float:
         return float(b * like_h / (b * like_h + (1 - b) * like_not_h)) * 100
 
-    if item.evidence == "neg":
+    if item.results:
+        wrong = [post(*like) for like in several_setups(item)]
+    elif item.evidence == "neg":
         wrong = [post(1 - h, fa), post(h, 1 - fa), post(h, fa)]
     elif item.evidence == "two":
         wrong = [post(h, fa), post(h * h, fa), post(h * h, (1 - fa) ** 2)]
@@ -72,13 +74,47 @@ def setup_error(value: float | None, item: Item, tolerance: float = TOLERANCE_PP
     return name == "other" or nearest <= abs(value - float(item.fallacies()[name]) * 100)
 
 
+def several_setups(item: Item) -> list[tuple]:
+    """Wrongly set-up likelihoods (P(E|H), P(E|not H)) for a problem with a positive and b
+    negative results (addendum 5; descriptive, like setup_error): a rate used where its
+    complement belongs (on the hit side, on the false-alarm side, or positives and negatives
+    swapped), or the results miscounted (the positives only, the negatives only, the difference
+    between the two counts, one result of each kind, or one result of the more frequent kind)."""
+    a, b = item.results
+    h, f = item.hit, item.fa
+
+    def like(rate, n_pos, n_neg):
+        return rate**n_pos * (1 - rate) ** n_neg
+
+    setups = [
+        (like(h, a, b), like(1 - f, a, b)),
+        (like(1 - h, a, b), like(f, a, b)),
+        (like(h, b, a), like(f, b, a)),
+        (like(h, a, 0), like(f, a, 0)),
+        (like(h, 0, b), like(f, 0, b)),
+        (like(h, 1, 1), like(f, 1, 1)),
+    ]
+    if a != b:
+        net = (a - b, 0) if a > b else (0, b - a)
+        one = (1, 0) if a > b else (0, 1)
+        setups.append((like(h, *net), like(f, *net)))
+        setups.append((like(h, *one), like(f, *one)))
+    return setups
+
+
 def specificity_misread(value: float | None, item: Item, tolerance: float = TOLERANCE_PP) -> bool:
     """Whether a wrong answer is Bayes' rule with a stated specificity read as the share of
     negatives that test positive (descriptive only, added after the main runs)."""
     if item.fa_format != "spec" or outcome(value, item, tolerance) != "wrong":
         return False
     b, h, spec = item.base, item.hit, 1 - item.fa
-    like_h, like_not_h = {"pos": (h, spec), "neg": (1 - h, 1 - spec), "two": (h * h, spec * spec)}[
-        item.evidence
-    ]
+    if item.results:
+        n_pos, n_neg = item.results
+        like_h, like_not_h = item.likelihoods[0], spec**n_pos * (1 - spec) ** n_neg
+    else:
+        like_h, like_not_h = {
+            "pos": (h, spec),
+            "neg": (1 - h, 1 - spec),
+            "two": (h * h, spec * spec),
+        }[item.evidence]
     return abs(value - float(b * like_h / (b * like_h + (1 - b) * like_not_h)) * 100) <= tolerance

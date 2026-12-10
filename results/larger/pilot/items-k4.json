@@ -1,0 +1,458 @@
+[
+ {
+  "item_id": "s1004-000",
+  "scenario": "replication",
+  "evidence": "2+2-",
+  "fa_format": "rate",
+  "base": "3/100",
+  "hit": "89/100",
+  "fa": "3/50",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 8.5,
+  "fallacy_pct": {
+   "joint": 0.0,
+   "fisherian": 1.0,
+   "likelihood_subtraction": 0.6,
+   "base_rate_only": 3.0,
+   "uniform_prior": 75.1
+  }
+ },
+ {
+  "item_id": "s1004-001",
+  "scenario": "sensor",
+  "evidence": "3+1-",
+  "fa_format": "rate",
+  "base": "3/50",
+  "hit": "16/25",
+  "fa": "2/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 92.7,
+  "fallacy_pct": {
+   "joint": 0.6,
+   "fisherian": 9.4,
+   "likelihood_subtraction": 9.4,
+   "base_rate_only": 6.0,
+   "uniform_prior": 99.5
+  }
+ },
+ {
+  "item_id": "s1004-002",
+  "scenario": "sensor",
+  "evidence": "3+1-",
+  "fa_format": "spec",
+  "base": "3/25",
+  "hit": "49/50",
+  "fa": "3/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 62.8,
+  "fallacy_pct": {
+   "joint": 0.2,
+   "fisherian": 1.9,
+   "likelihood_subtraction": 1.7,
+   "base_rate_only": 12.0,
+   "uniform_prior": 92.5
+  }
+ },
+ {
+  "item_id": "s1004-003",
+  "scenario": "diagnostic",
+  "evidence": "3+1-",
+  "fa_format": "rate",
+  "base": "1/20",
+  "hit": "91/100",
+  "fa": "1/10",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 79.9,
+  "fallacy_pct": {
+   "joint": 0.3,
+   "fisherian": 6.8,
+   "likelihood_subtraction": 6.7,
+   "base_rate_only": 5.0,
+   "uniform_prior": 98.7
+  }
+ },
+ {
+  "item_id": "s1004-004",
+  "scenario": "assay",
+  "evidence": "1+3-",
+  "fa_format": "spec",
+  "base": "1/4",
+  "hit": "14/25",
+  "fa": "2/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 20.3,
+  "fallacy_pct": {
+   "joint": 1.2,
+   "fisherian": 4.8,
+   "likelihood_subtraction": -1.5,
+   "base_rate_only": 25.0,
+   "uniform_prior": 43.4
+  }
+ },
+ {
+  "item_id": "s1004-005",
+  "scenario": "diagnostic",
+  "evidence": "2+2-",
+  "fa_format": "spec",
+  "base": "2/5",
+  "hit": "13/20",
+  "fa": "3/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 75.6,
+  "fallacy_pct": {
+   "joint": 2.1,
+   "fisherian": 5.2,
+   "likelihood_subtraction": 4.1,
+   "base_rate_only": 40.0,
+   "uniform_prior": 82.3
+  }
+ },
+ {
+  "item_id": "s1004-006",
+  "scenario": "assay",
+  "evidence": "2+2-",
+  "fa_format": "rate",
+  "base": "1/4",
+  "hit": "3/5",
+  "fa": "3/20",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 54.2,
+  "fallacy_pct": {
+   "joint": 1.4,
+   "fisherian": 5.8,
+   "likelihood_subtraction": 4.1,
+   "base_rate_only": 25.0,
+   "uniform_prior": 78.0
+  }
+ },
+ {
+  "item_id": "s1004-007",
+  "scenario": "replication",
+  "evidence": "3+1-",
+  "fa_format": "spec",
+  "base": "1/20",
+  "hit": "83/100",
+  "fa": "1/4",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 30.4,
+  "fallacy_pct": {
+   "joint": 0.5,
+   "fisherian": 9.7,
+   "likelihood_subtraction": 8.5,
+   "base_rate_only": 5.0,
+   "uniform_prior": 89.2
+  }
+ },
+ {
+  "item_id": "s1004-008",
+  "scenario": "replication",
+  "evidence": "1+3-",
+  "fa_format": "rate",
+  "base": "1/10",
+  "hit": "33/50",
+  "fa": "1/100",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 22.9,
+  "fallacy_pct": {
+   "joint": 0.3,
+   "fisherian": 2.6,
+   "likelihood_subtraction": 1.6,
+   "base_rate_only": 10.0,
+   "uniform_prior": 72.8
+  }
+ },
+ {
+  "item_id": "s1004-009",
+  "scenario": "sensor",
+  "evidence": "3+1-",
+  "fa_format": "rate",
+  "base": "1/4",
+  "hit": "24/25",
+  "fa": "3/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 88.6,
+  "fallacy_pct": {
+   "joint": 0.9,
+   "fisherian": 3.5,
+   "likelihood_subtraction": 3.4,
+   "base_rate_only": 25.0,
+   "uniform_prior": 95.9
+  }
+ },
+ {
+  "item_id": "s1004-010",
+  "scenario": "sensor",
+  "evidence": "2+2-",
+  "fa_format": "spec",
+  "base": "3/20",
+  "hit": "24/25",
+  "fa": "1/50",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 40.4,
+  "fallacy_pct": {
+   "joint": 0.0,
+   "fisherian": 0.1,
+   "likelihood_subtraction": 0.1,
+   "base_rate_only": 15.0,
+   "uniform_prior": 79.3
+  }
+ },
+ {
+  "item_id": "s1004-011",
+  "scenario": "diagnostic",
+  "evidence": "2+2-",
+  "fa_format": "rate",
+  "base": "2/5",
+  "hit": "3/5",
+  "fa": "1/5",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 60.0,
+  "fallacy_pct": {
+   "joint": 2.3,
+   "fisherian": 5.8,
+   "likelihood_subtraction": 3.2,
+   "base_rate_only": 40.0,
+   "uniform_prior": 69.2
+  }
+ },
+ {
+  "item_id": "s1004-012",
+  "scenario": "assay",
+  "evidence": "3+1-",
+  "fa_format": "spec",
+  "base": "1/100",
+  "hit": "11/20",
+  "fa": "1/10",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 45.7,
+  "fallacy_pct": {
+   "joint": 0.1,
+   "fisherian": 7.5,
+   "likelihood_subtraction": 7.4,
+   "base_rate_only": 1.0,
+   "uniform_prior": 98.8
+  }
+ },
+ {
+  "item_id": "s1004-013",
+  "scenario": "diagnostic",
+  "evidence": "1+3-",
+  "fa_format": "spec",
+  "base": "3/25",
+  "hit": "33/50",
+  "fa": "1/100",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 26.7,
+  "fallacy_pct": {
+   "joint": 0.3,
+   "fisherian": 2.6,
+   "likelihood_subtraction": 1.6,
+   "base_rate_only": 12.0,
+   "uniform_prior": 72.8
+  }
+ },
+ {
+  "item_id": "s1004-014",
+  "scenario": "assay",
+  "evidence": "1+3-",
+  "fa_format": "rate",
+  "base": "1/4",
+  "hit": "13/20",
+  "fa": "1/20",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 17.8,
+  "fallacy_pct": {
+   "joint": 0.7,
+   "fisherian": 2.8,
+   "likelihood_subtraction": -1.5,
+   "base_rate_only": 25.0,
+   "uniform_prior": 39.4
+  }
+ },
+ {
+  "item_id": "s1004-015",
+  "scenario": "replication",
+  "evidence": "3+1-",
+  "fa_format": "spec",
+  "base": "3/100",
+  "hit": "69/100",
+  "fa": "1/10",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 77.8,
+  "fallacy_pct": {
+   "joint": 0.3,
+   "fisherian": 10.2,
+   "likelihood_subtraction": 10.1,
+   "base_rate_only": 3.0,
+   "uniform_prior": 99.1
+  }
+ },
+ {
+  "item_id": "s1004-016",
+  "scenario": "replication",
+  "evidence": "3+1-",
+  "fa_format": "rate",
+  "base": "3/200",
+  "hit": "18/25",
+  "fa": "1/5",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 19.9,
+  "fallacy_pct": {
+   "joint": 0.2,
+   "fisherian": 10.5,
+   "likelihood_subtraction": 9.8,
+   "base_rate_only": 1.5,
+   "uniform_prior": 94.2
+  }
+ },
+ {
+  "item_id": "s1004-017",
+  "scenario": "sensor",
+  "evidence": "2+2-",
+  "fa_format": "rate",
+  "base": "2/25",
+  "hit": "61/100",
+  "fa": "3/50",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 60.7,
+  "fallacy_pct": {
+   "joint": 0.5,
+   "fisherian": 5.7,
+   "likelihood_subtraction": 5.3,
+   "base_rate_only": 8.0,
+   "uniform_prior": 94.7
+  }
+ },
+ {
+  "item_id": "s1004-018",
+  "scenario": "sensor",
+  "evidence": "2+2-",
+  "fa_format": "spec",
+  "base": "3/10",
+  "hit": "83/100",
+  "fa": "2/25",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 61.2,
+  "fallacy_pct": {
+   "joint": 0.6,
+   "fisherian": 2.0,
+   "likelihood_subtraction": 1.4,
+   "base_rate_only": 30.0,
+   "uniform_prior": 78.6
+  }
+ },
+ {
+  "item_id": "s1004-019",
+  "scenario": "diagnostic",
+  "evidence": "2+2-",
+  "fa_format": "rate",
+  "base": "3/20",
+  "hit": "18/25",
+  "fa": "3/50",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 69.3,
+  "fallacy_pct": {
+   "joint": 0.6,
+   "fisherian": 4.1,
+   "likelihood_subtraction": 3.7,
+   "base_rate_only": 15.0,
+   "uniform_prior": 92.7
+  }
+ },
+ {
+  "item_id": "s1004-020",
+  "scenario": "assay",
+  "evidence": "3+1-",
+  "fa_format": "spec",
+  "base": "1/4",
+  "hit": "23/25",
+  "fa": "3/10",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 52.4,
+  "fallacy_pct": {
+   "joint": 1.6,
+   "fisherian": 6.2,
+   "likelihood_subtraction": 4.3,
+   "base_rate_only": 25.0,
+   "uniform_prior": 76.7
+  }
+ },
+ {
+  "item_id": "s1004-021",
+  "scenario": "diagnostic",
+  "evidence": "2+2-",
+  "fa_format": "spec",
+  "base": "2/25",
+  "hit": "14/25",
+  "fa": "1/20",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 70.1,
+  "fallacy_pct": {
+   "joint": 0.5,
+   "fisherian": 6.1,
+   "likelihood_subtraction": 5.8,
+   "base_rate_only": 8.0,
+   "uniform_prior": 96.4
+  }
+ },
+ {
+  "item_id": "s1004-022",
+  "scenario": "assay",
+  "evidence": "3+1-",
+  "fa_format": "rate",
+  "base": "1/200",
+  "hit": "61/100",
+  "fa": "1/20",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 78.9,
+  "fallacy_pct": {
+   "joint": 0.0,
+   "fisherian": 8.9,
+   "likelihood_subtraction": 8.8,
+   "base_rate_only": 0.5,
+   "uniform_prior": 99.9
+  }
+ },
+ {
+  "item_id": "s1004-023",
+  "scenario": "replication",
+  "evidence": "1+3-",
+  "fa_format": "spec",
+  "base": "3/20",
+  "hit": "33/50",
+  "fa": "1/50",
+  "probe_pct": 0,
+  "slip_up": false,
+  "truth_pct": 19.6,
+  "fallacy_pct": {
+   "joint": 0.4,
+   "fisherian": 2.6,
+   "likelihood_subtraction": 0.7,
+   "base_rate_only": 15.0,
+   "uniform_prior": 57.9
+  }
+ }
+]

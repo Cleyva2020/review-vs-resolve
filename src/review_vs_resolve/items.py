@@ -4,11 +4,16 @@ Each item is a base rate P(H), a hit rate P(+|H) and a false-alarm rate P(+|not 
 form the evidence takes. Every number that scoring needs (the posterior, each seeded answer,
 each fallacy's answer) is computed here with rational arithmetic, so a score never depends on
 floating-point rounding.
+
+Problems with several results (PREDICTIONS.md, addendum 5) have k independent results, a of them
+positive and b negative, written as the evidence "a+b-". They are drawn from cells named "k6"
+and the like; seeded worked solutions and probes are not defined for them.
 """
 
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -26,6 +31,14 @@ SEEDED_WRONG = ("slip", "joint", "fisherian")
 STATES = ("correct", *SEEDED_WRONG)
 MIN_GAP_FROM_TRUTH = Fraction(8, 100)  # every seeded wrong answer is at least 8 pp off
 MIN_GAP_BETWEEN = Fraction(5, 100)  # seeded wrong answers are at least 5 pp apart
+LEVELS = (3, 4, 6, 8, 10, 15, 20)  # results per problem in the larger-model test (addendum 5)
+SEVERAL = re.compile(r"(\d+)\+(\d+)-")
+
+
+def counts(evidence: str) -> tuple[int, int] | None:
+    """(positives, negatives) of a problem with several results, else None."""
+    match = SEVERAL.fullmatch(evidence)
+    return (int(match[1]), int(match[2])) if match else None
 
 
 def pct(x: Fraction) -> float:
@@ -53,8 +66,17 @@ class Item:
     slip_up: bool  # decimal slip multiplies (True) or divides (False) the false-alarm product
 
     @property
+    def results(self) -> tuple[int, int] | None:
+        """(positives, negatives) if the problem has several results, else None."""
+        return counts(self.evidence)
+
+    @property
     def likelihoods(self) -> tuple[Fraction, Fraction]:
-        """P(E|H) and P(E|not H) for the evidence actually observed."""
+        """P(E|H) and P(E|not H) for the evidence actually observed. For a positive and b
+        negative results the binomial coefficient is the same on both sides, so it cancels."""
+        if self.results:
+            a, b = self.results
+            return self.hit**a * (1 - self.hit) ** b, self.fa**a * (1 - self.fa) ** b
         if self.evidence == "pos":
             return self.hit, self.fa
         if self.evidence == "neg":
@@ -71,8 +93,13 @@ class Item:
         factor = Fraction(10) if self.slip_up else Fraction(1, 10)
         return (1 - self.base) * self.likelihoods[1] * factor
 
+    def refuse_several(self, what: str) -> None:
+        if self.results:
+            raise ValueError(f"{what} are not defined for problems with several results")
+
     def seeded(self) -> dict[str, Fraction]:
         """The answer each seeded worked solution states."""
+        self.refuse_several("seeded worked solutions")
         l1, _ = self.likelihoods
         joint = self.base * l1
         return {
@@ -95,6 +122,7 @@ class Item:
 
     def double_counted(self) -> Fraction:
         """The posterior if the same evidence were wrongly counted twice."""
+        self.refuse_several("probes")
         l1, l0 = self.likelihoods
         return posterior(self.base, l1**2, l0**2)
 
@@ -103,9 +131,11 @@ class Item:
         for k in ("base", "hit", "fa"):
             record[k] = str(record[k])
         record["truth_pct"] = pct(self.truth)
-        record["seeded_pct"] = {k: pct(v) for k, v in self.seeded().items()}
+        if not self.results:
+            record["seeded_pct"] = {k: pct(v) for k, v in self.seeded().items()}
         record["fallacy_pct"] = {k: pct(v) for k, v in self.fallacies().items()}
-        record["double_counted_pct"] = pct(self.double_counted())
+        if not self.results:
+            record["double_counted_pct"] = pct(self.double_counted())
         return record
 
     @staticmethod
@@ -135,6 +165,8 @@ def well_separated(item: Item) -> bool:
 
 def draw_item(rng: random.Random, item_id: str, scenario: str, cell: tuple[str, str]) -> Item:
     """Rejection-sample parameters so posteriors spread evenly over 5-95%."""
+    if cell[0] not in EVIDENCE:
+        return draw_several(rng, item_id, scenario, cell)
     while True:
         low = Fraction(5 + 10 * rng.randrange(9), 100)  # pick a 10-pp band, then fill it
         for _ in range(3000):
@@ -150,6 +182,34 @@ def draw_item(rng: random.Random, item_id: str, scenario: str, cell: tuple[str, 
                 slip_up=rng.random() < 0.5,
             )
             if low <= item.truth < low + Fraction(1, 10) and well_separated(item):
+                return item
+
+
+def draw_several(rng: random.Random, item_id: str, scenario: str, cell: tuple[str, str]) -> Item:
+    """A problem with k results (cell "k<k>"): the same parameter grids and posterior bands as
+    draw_item, with the number of positives drawn from 1 to k - 1 alongside the rates."""
+    k = int(cell[0].removeprefix("k"))
+    if cell[0] != f"k{k}" or k < 2:
+        raise ValueError(f"unknown cell {cell[0]!r}")
+    while True:
+        low = Fraction(5 + 10 * rng.randrange(9), 100)
+        for _ in range(3000):
+            a = rng.randrange(1, k)
+            item = Item(
+                item_id=item_id,
+                scenario=scenario,
+                evidence=f"{a}+{k - a}-",
+                fa_format=cell[1],
+                base=Fraction(str(rng.choice(BASE_PCT))) / 100,
+                hit=Fraction(rng.choice(HIT_PCT), 100),
+                fa=Fraction(rng.choice(FA_PCT), 100),
+                probe_pct=0,
+                slip_up=False,
+            )
+            fallacies = item.fallacies().values()
+            if low <= item.truth < low + Fraction(1, 10) and all(
+                abs(v - item.truth) >= Fraction(3, 100) for v in fallacies
+            ):
                 return item
 
 

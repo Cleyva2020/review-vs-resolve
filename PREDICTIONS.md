@@ -458,3 +458,226 @@ is sent whole, in file order (its 6 fresh attempts, then its 2 `review` rounds),
 unloaded after each problem; the three parts above no longer apply. Unchanged: the request
 bodies, the four-hour limit counted from the first request (sending stops at 04:41), and the
 rule that a problem counts only if all 8 of its replies exist.
+
+## Addendum 5: larger models (part 1, before the pilot)
+
+Written on 2026-12-10, after the second batch had been analysed and before any request of this
+test was sent. Everything above this addendum is unchanged.
+
+**Why there is a run after the second batch.** Addendum 4 says that nothing is run after the
+second batch. That holds for its question: P8 rests on the second batch alone, and no more
+`qwen3.5:4b` data is collected. This addendum asks a different question, on other models; the
+author decided to ask it after the second batch's results.
+
+**Question.** Do the small model's results predict what larger models do on the same test? The
+small model's results are written down below as predictions (P9 to P11) before any larger model
+runs. The larger models then run the second batch's protocol, and the report says which
+predictions held.
+
+### What the small model showed after its results
+
+Computed after the results, from the 880 raw replies of the second batch, with code separate
+from the package (its own parser, truth and exact test; intervals use the convention of
+`analysis.bootstrap`: 2000 resamples of problems, seed 0). None of it enters the second-batch
+section of the report.
+
+- After a wrong own answer (35 cases), the `review` reply ended on the same wrong number (within
+  1.0) in 20, on the right answer in 12, and stopped at the reply limit in 3. No review changed a
+  wrong answer into a different wrong answer.
+- After a right own answer (185 cases), 179 stayed right, 2 changed to a wrong answer and 4
+  stopped at the reply limit.
+- All 7 cut-off replies were `review` replies; no fresh attempt was cut off (the longest used 852
+  tokens). P8's test with the 3 cut-off reviews left out: 12 of 32 against 20.5 expected,
+  p = 0.0005. With every problem that has a cut-off reply left out (7 problems): 11 of 29 against
+  18.5, p = 0.0012.
+- Ways of spending calls, from the six fresh attempts of each problem: every ordered choice of
+  distinct attempts within a problem, averaged within the problem and then over the 110 problems.
+  Two answers agree if they differ by at most 1.0; a reply with no answer agrees with nothing.
+  - One attempt: right 0.827.
+  - Two attempts agree 0.720 of the time; an agreed answer is right 0.970 of the time (over all
+    agreeing pairs).
+  - Ask twice, and a third time only if the two disagree, taking the answer two of the three
+    agree on (the first answer if no two agree, and the first if the third agrees with both):
+    right 0.913 [0.877, 0.946] at 2.28 calls.
+  - Answer plus one `review` round: right 0.868 (191 of 220) at 2 calls.
+  - Paired difference per problem: +0.045 [0.004, 0.086].
+  - At exactly two calls, a second attempt that simply replaces the first is right 0.827, so
+    asking again gains only when the disagreement is used.
+
+### Problems with several results (the one knob)
+
+- A problem has k independent results, a of them positive and b negative (a >= 1, b >= 1,
+  a + b = k). The four settings, the two ways of stating the false-alarm rate, the question and
+  the answer format are unchanged. The evidence sentences, with k, a and b as numerals (with
+  b = 1 the last group reads "the other one", and verbs agree with a and b):
+  - assay: "A compound from the library is run through the assay {k} times. It is flagged in {a}
+    of the runs and not flagged in the other {b}. The runs are independent given whether the
+    compound is truly active."
+  - diagnostic: "A referred patient takes the test {k} times. {a} of the results are positive and
+    the other {b} are negative. The results are independent given whether the patient has X."
+  - replication: "A finding from the collection is run through the check {k} times, on
+    independent resamples of its data. It is flagged in {a} of the runs and not flagged in the
+    other {b}. The runs are independent given whether the finding will replicate."
+  - sensor: "{k} sensors of this type are installed. During a shift, {a} of them raise an alarm
+    and the other {b} stay silent. The sensors are independent given whether there is a leak."
+- The exact answer uses P(E | H) = hit^a (1 - hit)^b and P(E | not H) = fa^a (1 - fa)^b; the
+  binomial coefficient is the same on both sides and cancels.
+- Generator (`items.draw_several`): the same grids of base, hit and false-alarm rates and the
+  same 10-point posterior bands between 5% and 95% as before. a is drawn from 1 to k - 1 with the
+  rates, and a draw is kept only if its posterior falls in the band and every registered
+  fallacy's answer is at least 3 points from it. Seeded worked solutions and probes refuse these
+  problems. Every earlier item file regenerates byte for byte (`tests/test_larger.py`).
+- Levels: k = 3, 4, 6, 8, 10; for Claude models also 15 and 20.
+
+### Difficulty rule (the pilot)
+
+- For each model, go up through the levels. At each level: 24 pilot problems (seed 1000 + k,
+  3 per setting and format, `results/larger/pilot/items-k<k>.json`), one fresh attempt each.
+- The model's level is the first at which at most 20 of the 24 are right, provided at most 2 of
+  its 24 replies stop at the reply limit.
+- If no level qualifies, the model is at the ceiling and gets no main run. Pilot problems never
+  enter a result.
+- `levels.walk` applies this rule and the next; `make run` prints where each model stands.
+
+### Reply limit
+
+A cut-off reply still counts as wrong, as every reply has so far. To keep that from deciding a
+result:
+
+- The reply limit starts at 1200 tokens.
+- At the level the rule chooses, the pilot also sends one `review` round after each of its 24
+  attempts.
+- If more than 2 of a level's 24 attempts, or (at the chosen level) more than 2 of its 24
+  `review` replies, stop at 1200, that level's pilot is sent again at 1600. The model keeps 1600
+  for every later request, fresh and review, pilot and main run. The level is then decided on its
+  1600 replies; levels sent again count toward the pilot.
+- Before anything is sent at 1600, the longest chain is checked against the 4096-token context
+  (`levels.fits_context`).
+- If more than 2 of 24 still stop at 1600, the model is not run and is reported as limited by
+  reply length, not as at the ceiling.
+- P9 is reported a second time with cut-off `review` replies left out, labelled as a
+  sensitivity check.
+
+### Main run
+
+- 80 new problems at the model's level: `run items --seed <2000 + k> --n 80 --cells k<k>-rate
+  k<k>-spec`, dropping repeats of a pilot problem or of an earlier problem of the set
+  (`--exclude`; part 2 states the count), in `results/larger/items-k<k>.json`. Models at the same
+  level get the same problems.
+- Per problem: 6 fresh attempts and one `review` round after fresh attempts 0 and 1, so 8
+  requests and at most 640 per model. Sent one problem at a time; a local model is unloaded after
+  each problem.
+- A problem counts only if all 8 replies exist.
+- Sending stops after 5 hours of sending time per model; time the memory guard keeps a run
+  paused does not count.
+- The wording of the review line, the sampling settings, scoring and tolerance are unchanged
+  (for Claude models, the settings below).
+
+### Models, order and limits
+
+- Local: `qwen3.5:9b` first (the small model's family, so size is the only change), then
+  `gemma4:12b`, one at a time.
+- Claude: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` and `claude-fable-5-2`, in
+  that order. They use no local memory and may run while a local model runs.
+- Part 2 of this addendum records each model's level, reply limit and settings. It is committed
+  before that model's first main-run request.
+- Local models: one model loaded and one request at a time (`OLLAMA_NUM_PARALLEL=1`,
+  `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_KEEP_ALIVE=2m`, `OLLAMA_CONTEXT_LENGTH=4096`), unloaded
+  after every problem.
+  - A run starts only with at least 40% of memory free. A guard stops it, unloading the model,
+    under 30%, and it resumes from the cache once 40% is free again.
+  - After a model's first request its loaded size is read: above 9.5 GB, the model is not run.
+    If the size passes 10 GB at any time, the run stops.
+  - Before any request, the server version and the model's metadata are checked against
+    `results/pilot/models.json` (Ollama 0.40.21). If either differs, nothing is sent.
+
+### Claude models: how they are called
+
+- Through the Claude command-line tool (Claude Code 2.1.337), behind the same function as the
+  local client (`client.claude_completion`). The path to the tool is an argument, never in the
+  repo.
+- Each call: `-p <turn> --model <full id> --tools "" --system-prompt <the system message of the
+  local models> --output-format json --strict-mcp-config --effort low`, run from an empty folder
+  outside any project with only HOME, USER, LOGNAME, PATH and TERM set.
+- What the tool does not let a caller set is the tool's own. Temperature, top_p and a seed are
+  not set. Its requests carry the model's own output maximum (128000 tokens for
+  `claude-haiku-5-5`; recorded with every reply), so there is in effect no reply limit and the
+  reply-limit rule does not apply. A reply that ends without an answer counts as wrong and is
+  counted; one the output marks as stopped for length (stop reason `max_tokens`) counts as cut
+  off.
+- Thinking: the tool's requests use adaptive thinking at effort `low`, the lowest the tool
+  allows. It cannot be switched off, which is a limitation: the local models do not think at
+  all. Its text is not returned; its token count is, and is recorded.
+- The tool adds text of its own to every call: a first system line ("You are a Claude agent,
+  built on Anthropic's Claude Agent SDK."), a short description of the environment, and
+  reminders such as the signed-in account's context and the date. It cannot be switched off; it
+  is the same in every call to a model on a given day.
+- The `review` round is a real second turn: each first turn is saved as a session, and its
+  review resumes that session, forked so that every review sees exactly one first turn. A
+  throwaway check through `client.claude_completion` before this addendum (a two-sentence story,
+  then "What name did you give the keeper in your previous reply?") got back the name from the
+  first reply. Saved sessions are deleted after each run.
+- Pilot: the levels up to k = 20, the same 24 problems per level, one fresh attempt each, and no
+  `review` round (with no reply limit it would decide nothing): at most 168 calls per model.
+  Three calls at a time; the first rate- or usage-limit error stops the run.
+- P9 to P11 compare conditions within one model under the same settings, so settings that
+  differ from the local models' do not bias them.
+
+### Predictions (registered)
+
+For every larger model that completes its main run. The small model's figure is shown with each,
+so the table can say what was predicted, what was observed and whether it held.
+
+- **P9. Review fixes the model's own wrong answers less often than a new attempt.** The same
+  test as P8, per model. Confirmed if the review outcomes are below their expectation with
+  two-sided p < 0.05; Refuted if they are at or above it; Inconclusive otherwise. Small model:
+  12 of 35 against 22.0 expected (second batch), 20 of 52 against 33.5 (both batches).
+  Expected: Confirmed on each larger model.
+- **P10. A review mostly hands a wrong answer back unchanged.** The share of wrong own
+  answers whose review reply ends on the same number (within 1.0). Small model, second batch:
+  20 of 35 = 0.57; compute its 95% bootstrap interval over problems and call its lower end L.
+  Per model: Confirmed if the share is at least L; Refuted if the model's whole 95% interval
+  lies below L; Inconclusive otherwise. Expected: Confirmed.
+- **P11. Asking again, using disagreement, beats reviewing at about the same cost.** "Ask
+  twice, a third time only if the two disagree" against "answer plus one review round", as
+  defined above, paired per problem. Decided on all larger models pooled, resampling problems
+  within model, because a difference of a few points needs more than 80 problems: Confirmed if
+  the pooled difference is above 0 and its 95% interval excludes 0; Refuted if it is at or
+  below 0; Inconclusive otherwise. Each model's own difference, mean calls and mean tokens are
+  shown beside it. Small model: +0.045 [0.004, 0.088] at 2.28 against 2 calls.
+  Expected: Confirmed.
+
+Why these are expected to hold: a review reads the model's own derivation, and a derivation the
+model found convincing once is likely to convince it again. That does not depend on the model
+being small. If a larger model refutes P9 or P10, that is the finding: reviewing gets better
+with size.
+
+Details fixed with the predictions:
+- L = 0.3953: the small model's share in P10 is 20 of 35 = 0.571 [0.3953, 0.739] (2000
+  resamples of the 110 problems, seed 0, as `analysis.bootstrap`).
+- The small model's interval in P11 was computed with other resamples; this repo's bootstrap
+  gives [0.004, 0.086]. The rule that decides P11 does not use it.
+- A first answer with no number counts as wrong, as in P8, and its review cannot repeat it.
+- In P11 "as defined above" means the two ways of spending calls defined in "What the small
+  model showed after its results". The pooled difference is the mean over all complete problems
+  of the models that complete their main run, each problem counted once; its interval comes from
+  2000 resamples of problems within each model (seed 0). Mean tokens are the tokens a way of
+  spending calls generates (for Claude models, output tokens including thinking), averaged like
+  its accuracy.
+
+### Analysis plan
+
+- The second-batch module is generalised to a batch of own answers for any model: the same
+  exact test (P9), own fix minus new attempts with its interval, keep, fix, and the share of
+  wrong own answers that a review hands back unchanged (P10).
+- One table per larger model: what the small model predicted, what was observed, and whether
+  it held.
+- Wrong answers are split by kind, set-up error or other (`scoring.setup_error`, now with the
+  set-ups of `scoring.several_setups`), as a description.
+- No new figure.
+- The analysis code is committed before any main run is complete, and no main-run reply is
+  scored before that commit.
+
+**Done** when both local models and the four Claude models have each run, or have been stopped
+by the ceiling rule, the reply-limit rule or the size rule. Nothing is added after that, whatever
+the results.

@@ -1,14 +1,18 @@
 # Lint, tests and the offline analysis need only Python with numpy and matplotlib.
 # `make run` checks the run plan (PREDICTIONS.md, addenda) against the committed transcripts and
-# reports how many requests are missing; it sends nothing and needs no model server. Only
-# `make send-gemma4-12b` and `make send-second-batch` send requests. Any line of `run` sends what
-# it is missing when it is run by hand with --send.
+# reports how many requests are missing; it sends nothing and needs no model server. Only the
+# `send-` targets send requests. Any line of `run` sends what it is missing when it is run by hand
+# with --send.
 PY ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 export PYTHONPATH := src
 RUN = $(PY) -m review_vs_resolve.run
 BATCH2 = --model qwen3.5:4b --items results/batch2/items.json --results results/batch2
+LEVELS = $(PY) -m review_vs_resolve.levels
+LOCAL = qwen3.5:9b gemma4:12b
+CLAUDE_MODELS = claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2
 
-.PHONY: test lint reproduce run items send-gemma4-12b send-second-batch
+.PHONY: test lint reproduce run items send-gemma4-12b send-second-batch send-larger-pilot \
+	send-claude-pilot send-larger-main
 
 lint:
 	$(PY) -m ruff check src tests
@@ -24,6 +28,10 @@ items:
 	$(RUN) items --seed 20261209 --n 40 --cells neg-rate neg-spec two-spec --out results/items.json
 	$(RUN) items --seed 20261210 --n 120 --cells neg-rate neg-spec two-spec \
 		--exclude results/pilot/items.json results/items.json --out results/batch2/items.json
+	for k in 3 4 6 8 10 15 20; do \
+		$(RUN) items --seed $$((1000 + k)) --n 24 --cells k$$k-rate k$$k-spec \
+			--out results/larger/pilot/items-k$$k.json || exit 1; \
+	done
 
 run:
 	$(RUN) run --model qwen3.5:4b --phases fresh seeded --ops review --kf 6 --ks 2
@@ -34,6 +42,7 @@ run:
 	$(RUN) run --model qwen3.5:4b --phases seeded --ops gated --ks 2
 	$(RUN) run $(BATCH2) --phases fresh --kf 6
 	$(RUN) run $(BATCH2) --phases chains --chain-ops review --chains 2 --rounds 1
+	for m in $(LOCAL) $(CLAUDE_MODELS); do $(LEVELS) --model $$m || exit 1; done
 
 # Sends the 65 gemma4:12b requests missing from results/transcripts (PREDICTIONS.md, addendum 3)
 # to the Ollama server on localhost, one at a time. The model needs roughly 9 GB of memory: its
@@ -56,3 +65,35 @@ send-second-batch:
 		$(RUN) run $(BATCH2) --phases chains --chain-ops review --chains 2 --rounds 1 \
 			--first $$k --send && ollama stop qwen3.5:4b || exit 1; \
 	done
+
+# Sends the pilot of the larger-model test (PREDICTIONS.md, addendum 5) to one local model,
+# MODEL=qwen3.5:9b or MODEL=gemma4:12b, on the Ollama server on localhost: 24 problems per level,
+# one fresh attempt each, going up through k = 3, 4, 6, 8, 10 results per problem until a level
+# has at most 20 right, then one `review` round after each of that level's 24 attempts. A level
+# is sent again at a 1600-token reply limit if more than 2 of its attempts or reviews stop at
+# 1200. That is 48 to 192 requests, one at a time, with the model unloaded after each problem.
+# Memory: the weights are 7.6 GB (qwen3.5:9b) and 7.7 GB (gemma4:12b) on disk; the loaded size
+# is read after the first request and must be at most 9.5 GB then and under 10 GB throughout.
+# Start the server with OLLAMA_NUM_PARALLEL=1, OLLAMA_MAX_LOADED_MODELS=1 and
+# OLLAMA_CONTEXT_LENGTH=4096.
+send-larger-pilot:
+	$(LEVELS) --model $(MODEL) --send
+
+# Sends the same pilot to a Claude model, MODEL=claude-haiku-5-5 (or -sonnet-5-5, -opus-5-5,
+# -fable-5-2), through the Claude command-line tool, version 2.1.337: CLAUDE=<path to the tool>,
+# CLAUDE_DIR=<an empty folder outside any project>. Levels k = 3, 4, 6, 8, 10, 15, 20 with no
+# reply limit and no review round: 24 to 168 calls, three at a time. The first rate- or
+# usage-limit error stops the run. It needs no local model memory.
+send-claude-pilot:
+	$(LEVELS) --model $(MODEL) --send --workers 3 --claude "$(CLAUDE)" --claude-dir "$(CLAUDE_DIR)"
+
+# Sends a main run of the larger-model test: the problems of results/larger/items-k$(LEVEL).json
+# (80 at most), each with 6 fresh attempts and one `review` round after attempts 0 and 1, so at
+# most 640 requests, one problem at a time. A local model (LIMIT=1200 or 1600, the pilot's
+# reply limit) is sent one request at a time and unloaded after each problem, within the memory
+# limits above. A Claude model needs CLAUDE, CLAUDE_DIR and WORKERS=3; LIMIT does not apply.
+send-larger-main:
+	$(RUN) run --model $(MODEL) --items results/larger/items-k$(LEVEL).json \
+		--results results/larger --phases fresh chains --kf 6 --chain-ops review --chains 2 \
+		--rounds 1 --max-tokens $(or $(LIMIT),1200) --workers $(or $(WORKERS),1) --per-problem \
+		--send $(if $(CLAUDE),--claude "$(CLAUDE)" --claude-dir "$(CLAUDE_DIR)")
