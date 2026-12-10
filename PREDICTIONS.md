@@ -937,3 +937,55 @@ fixed 0.8 of the time:
 
 **Done** when both tests are complete and reported, or have been stopped by their time limits or
 the size rule. Nothing is added after that, whatever the results.
+
+## Addendum 7: the larger-model test reopened for `qwen3.5:9b`
+
+Written on 2026-12-10, before any main-run request. Everything above this addendum is unchanged.
+
+**What this reopens.** Addendum 5 ended the larger-model test under its size rule, and no
+main-run request was ever sent. What stopped `qwen3.5:9b` was a memory limit of this machine
+(9.5 GB after the first request, 10 GB at any time), not a result, and that limit has since been
+raised. This addendum reopens the test for this one model. `gemma4:12b` stays not run, and the
+four Claude models stay at the ceiling.
+
+**Unchanged.**
+- P9 to P11 and the rules that decide them.
+- The level the pilot chose (k = 6) and its reply limit (1600 tokens).
+- The main run's design: 80 problems, each with 6 fresh attempts and one `review` round after
+  attempts 0 and 1. That is 8 requests per problem and 640 in all, sent one problem at a time.
+- The 5 hours of sending time.
+- The rule that a problem counts only if all 8 of its replies exist.
+- The analysis plan of addendum 5.
+
+**Problems.** `run items --seed 2006 --n 80 --cells k6-rate k6-spec --exclude
+results/larger/pilot/items-k6.json` (`make items`). None of the 80 repeats a pilot problem, so
+none was dropped. They are in `results/larger/items-k6.json`.
+
+**What changes, for this run only.**
+- It starts only with at least 55% of memory free and no other model loaded, and not before
+  23:00 local time. If either condition fails at 23:00, both are checked every 10 minutes until
+  01:00. If they still fail, nothing is sent that night.
+- The loaded size is read exactly from `/api/ps` every second.
+  - After the first request it must be at or below 11.0 GB (the largest reading until the first
+    reply), or the model is not run.
+  - The run stops if the size passes 12.0 GB at any time.
+- Under 30% free the guard stops the run and unloads the model. The run resumes from the cache
+  once 45% is free.
+- The model is unloaded after every request (`--unload-every 1`) instead of after each problem.
+  - In its size check (addendum 5, part 2), the size peaked at 9.64 GB when the model was
+    unloaded after every request. It passed 10 GB after 7 replies when unloaded after every 2.
+    Unloading after every request leaves the most room under the limits.
+  - A load takes about 4 to 5 s. The pilot's timings already include one before each request:
+    22.9 s per fresh attempt and 25.8 s per `review` reply at k = 6 and 1600. So the run should
+    take about 4.2 of its 5 hours.
+- Before any request, the server version and the model's metadata are checked against
+  `results/pilot/models.json` (Ollama 0.40.21). If either differs, nothing is sent.
+- Command: `make send-larger-main MODEL=qwen3.5:9b LEVEL=6 LIMIT=1600 UNLOAD_EVERY=1`.
+
+**Power, stated before the run.** With one model and 80 problems, P11 detects a difference the
+size of the small model's (+0.045) only about 4 to 5 times in 10. That is 0.43 by a normal
+approximation, and 0.45 by resampling the small model's per-problem differences. So Inconclusive
+is the likely outcome for P11. P9 and P10 are the tests this run can decide.
+
+**Done** when the main run is complete, or has been stopped by the 5 hours, the size rule or the
+start window. Nothing is added after that, whatever the results.

@@ -60,6 +60,15 @@ def test_pilot_item_files_regenerate_byte_for_byte(tmp_path, k):
     assert out.read_bytes() == (REPO / f"results/larger/pilot/items-k{k}.json").read_bytes()
 
 
+def test_the_main_run_problems_regenerate_byte_for_byte_with_no_repeat_dropped(tmp_path):
+    out = tmp_path / "items.json"
+    pilot = str(REPO / "results/larger/pilot/items-k6.json")
+    args = ["--seed", "2006", "--n", "80", "--cells", "k6-rate", "k6-spec", "--exclude", pilot]
+    run.main(["items", *args, "--out", str(out)])
+    assert out.read_bytes() == (REPO / "results/larger/items-k6.json").read_bytes()
+    assert len(json.loads(out.read_text())) == 80
+
+
 def test_several_results_are_balanced_and_in_range():
     assert Counter((i.scenario, i.fa_format) for i in K6) == {
         (s, f): 6 for s in SCENARIOS for f in ("rate", "spec")

@@ -10,7 +10,7 @@ from pathlib import Path
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.client import Cache
 from review_vs_resolve.levels import PILOT_N, outcomes, pilot_items, walk
-from review_vs_resolve.own_answers import analyse_batch, pooled_difference
+from review_vs_resolve.own_answers import analyse_batch, complete_problems, pooled_difference
 from review_vs_resolve.run import load_items, transcript_path
 from review_vs_resolve.tables import p_is
 from review_vs_resolve.verdicts import fmt
@@ -29,6 +29,7 @@ SMALL = {  # the small model's second batch, as addendum 5 registers it
     "p10": "20 of 35 = 0.57 [0.40, 0.74]; L = 0.3953",
     "p11": "+0.045 [0.004, 0.086]; 2.28 against 2 calls",
 }
+REOPENED = "reopened under higher memory limits (addendum 7)"
 
 
 def guard_sizes(folder: Path) -> dict:
@@ -66,7 +67,7 @@ def main_run(folder: Path, model: str) -> dict | None:
     trials = [t for t in stats.load_trials(folder, every) if t.model == model]
     asked = {t.item for t in trials}
     name = next((n for n, items in sorted(sets.items()) if asked & set(items)), None)
-    if name is None:
+    if name is None or not complete_problems(trials, list(sets[name]), model):
         return None
     return {"problem_set": f"{name}.json", **analyse_batch(trials, sets[name], model)}
 
@@ -78,9 +79,13 @@ def larger(results: Path) -> dict | None:
         return None
     out: dict = {"pilot": {}, "main": {}}
     for model in MODELS:
+        run = main_run(folder, model)
         if decided := pilot(folder / "pilot", model):
+            size = decided["size"] or {}
+            if size.get("not_run") and (run or size.get("main_run")):
+                decided["decision"] += f"; {REOPENED}"
             out["pilot"][model] = decided
-        if run := main_run(folder, model):
+        if run:
             out["main"][model] = run
     diffs = [run["p11"].pop("per_problem") for run in out["main"].values()]
     out["p11_pooled"] = pooled_difference(diffs)
@@ -98,6 +103,19 @@ def steps_text(steps: list[dict]) -> str:
         cut = f", {e['cut']} cut" if e["cut"] else ""
         parts.append(f"k={e['level']}{limit}: {e['right']} of {PILOT_N}{cut}")
     return "; ".join(parts)
+
+
+def main_size_text(model: str, m: dict) -> str:
+    """The memory guard's readings during a reopened main run, from sizes.json."""
+    n = m["unload_after_requests"]
+    every = "every request" if n == 1 else f"every {n} requests"
+    stopped = f" The run was stopped: {m['stopped']}." if m.get("stopped") else ""
+    return (
+        f"{model}, main run (addendum 7): the loaded size, read exactly from the server every "
+        f"second with the model unloaded after {every}, was at most "
+        f"{m['first_bytes'] / 1e9:.2f} GB by the first reply (limit 11.0 GB) and at most "
+        f"{m['largest_bytes'] / 1e9:.2f} GB throughout (limit 12.0 GB).{stopped}"
+    )
 
 
 def prediction_rows(m: str, r: dict) -> list[str]:
@@ -129,9 +147,10 @@ def section(summary: dict) -> str:
     """The report section on the larger models; empty while there is no pilot."""
     if not (s := summary.get("larger")):
         return ""
+    reopened = any(REOPENED in p["decision"] for p in s["pilot"].values())
     lines = [
         "",
-        "## Larger models (PREDICTIONS.md, addendum 5)",
+        f"## Larger models (PREDICTIONS.md, {'addenda 5 and 7' if reopened else 'addendum 5'})",
         "",
         f"Pilot: {PILOT_N} problems per level (k results per problem), one fresh attempt each. "
         f"A model's level is the first with at most 20 of {PILOT_N} right; with none, it is at "
@@ -153,6 +172,9 @@ def section(summary: dict) -> str:
             "2 s (GB of 10^9 bytes). From 10 GB up it shows whole GB, so a reading of 10.0 covers "
             "9.95 to 10.99 GB.",
         ]
+    for m, p in s["pilot"].items():
+        if main := (p.get("size") or {}).get("main_run"):
+            lines += ["", main_size_text(m, main)]
     for m, r in s["main"].items():
         lines += prediction_rows(m, r)
     pooled = s["p11_pooled"]

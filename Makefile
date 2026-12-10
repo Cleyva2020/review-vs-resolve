@@ -10,6 +10,8 @@ BATCH2 = --model qwen3.5:4b --items results/batch2/items.json --results results/
 LEVELS = $(PY) -m review_vs_resolve.levels
 LOCAL = qwen3.5:9b gemma4:12b
 WEAK = $(PY) -m review_vs_resolve.weak_review
+MAIN9B = --model qwen3.5:9b --items results/larger/items-k6.json --results results/larger \
+	--phases fresh chains --kf 6 --chain-ops review --chains 2 --rounds 1 --max-tokens 1600
 CLAUDE_MODELS = claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2
 
 .PHONY: test lint reproduce run items send-gemma4-12b send-second-batch send-larger-pilot \
@@ -33,6 +35,8 @@ items:
 		$(RUN) items --seed $$((1000 + k)) --n 24 --cells k$$k-rate k$$k-spec \
 			--out results/larger/pilot/items-k$$k.json || exit 1; \
 	done
+	$(RUN) items --seed 2006 --n 80 --cells k6-rate k6-spec \
+		--exclude results/larger/pilot/items-k6.json --out results/larger/items-k6.json
 
 run:
 	$(RUN) run --model qwen3.5:4b --phases fresh seeded --ops review --kf 6 --ks 2
@@ -44,6 +48,7 @@ run:
 	$(RUN) run $(BATCH2) --phases fresh --kf 6
 	$(RUN) run $(BATCH2) --phases chains --chain-ops review --chains 2 --rounds 1
 	for m in $(LOCAL) $(CLAUDE_MODELS); do $(LEVELS) --model $$m || exit 1; done
+	$(RUN) run $(MAIN9B)
 	$(WEAK) error-kind
 	$(WEAK) no-system
 
@@ -95,12 +100,16 @@ send-claude-pilot:
 # Sends a main run of the larger-model test: the problems of results/larger/items-k$(LEVEL).json
 # (80 at most), each with 6 fresh attempts and one `review` round after attempts 0 and 1, so at
 # most 640 requests, one problem at a time. A local model (LIMIT=1200 or 1600, the pilot's
-# reply limit) is sent one request at a time and unloaded after each problem, within the memory
-# limits above. A Claude model needs CLAUDE, CLAUDE_DIR and WORKERS=3; LIMIT does not apply.
+# reply limit) is sent one request at a time and unloaded after each problem, or after every
+# UNLOAD_EVERY requests, within the memory limits above. A Claude model needs CLAUDE, CLAUDE_DIR
+# and WORKERS=3; LIMIT does not apply.
+# The one main run, of qwen3.5:9b under the higher memory limits of PREDICTIONS.md, addendum 7:
+#   make send-larger-main MODEL=qwen3.5:9b LEVEL=6 LIMIT=1600 UNLOAD_EVERY=1
 send-larger-main:
 	$(RUN) run --model $(MODEL) --items results/larger/items-k$(LEVEL).json \
 		--results results/larger --phases fresh chains --kf 6 --chain-ops review --chains 2 \
 		--rounds 1 --max-tokens $(or $(LIMIT),1200) --workers $(or $(WORKERS),1) --per-problem \
+		$(if $(UNLOAD_EVERY),--unload-every $(UNLOAD_EVERY)) $(if $(BASE_URL),--base-url $(BASE_URL)) \
 		--send $(if $(CLAUDE),--claude "$(CLAUDE)" --claude-dir "$(CLAUDE_DIR)")
 
 # The two tests of PREDICTIONS.md, addendum 6, on qwen3.5:4b: 128 requests that review worked
@@ -109,7 +118,7 @@ send-larger-main:
 # system message (reply limit 3000). One request at a time, the model unloaded after every 2
 # (UNLOAD_EVERY=1 after a size stop), under the second batch's limit of 6 GB loaded. Start the
 # server with OLLAMA_NUM_PARALLEL=1, OLLAMA_MAX_LOADED_MODELS=1 and OLLAMA_CONTEXT_LENGTH=4096.
-# BASE_URL names a server other than http://127.0.0.1:11434/v1.
+# BASE_URL, here and in send-larger-main, names a server other than http://127.0.0.1:11434/v1.
 send-error-kind:
 	$(WEAK) error-kind --send --unload-every $(or $(UNLOAD_EVERY),2) $(if $(BASE_URL),--base-url $(BASE_URL))
 
