@@ -1,4 +1,4 @@
-"""Statistics over scored trials: rates, intervals, heterogeneity, chains, probes.
+"""Statistics over scored trials: rates, intervals, heterogeneity, exact tests, chains, probes.
 
 Everything here is a pure function of arrays, except `load_trials`, which scores the raw
 transcripts. Items are the unit of analysis: each item weighs equally, and intervals come from
@@ -11,6 +11,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
+from math import comb
 from pathlib import Path
 
 import numpy as np
@@ -156,6 +157,34 @@ def dispersion_test(
     observed = variance(flat)
     null = np.array([variance([rng.permutation(x) for x in flat]) for _ in range(n_perm)])
     return observed, float((1 + np.sum(null >= observed)) / (n_perm + 1))
+
+
+def exact_stratified_test(strata: list[tuple[int, int, int, int]]) -> tuple[int, float, float]:
+    """Exact test that the outcomes of a focus group are right as often as the rest of a stratum.
+
+    Each stratum is (N, K, n, k): N outcomes, K of them right, n of them in the focus group and
+    k of those right. If the focus outcomes are exchangeable with the others in their stratum, k
+    is hypergeometric given N, K and n, so the total over strata is a sum of independent
+    hypergeometric counts, and its distribution is their convolution. The weights are integers,
+    so the tails are exact; with one stratum this is Fisher's exact test. Returns the observed
+    total, its expectation, and the two-sided p-value: twice the smaller tail, at most 1.
+    """
+    weights, low = [1], 0
+    for size, right, n, k in strata:
+        lo, hi = max(0, n - (size - right)), min(n, right)
+        if not lo <= k <= hi:
+            raise ValueError(f"impossible stratum {(size, right, n, k)}")
+        term = [comb(right, j) * comb(size - right, n - j) for j in range(lo, hi + 1)]
+        total = [0] * (len(weights) + len(term) - 1)
+        for i, a in enumerate(weights):
+            for j, b in enumerate(term):
+                total[i + j] += a * b
+        weights, low = total, low + lo
+    observed = sum(k for *_, k in strata)
+    at = observed - low
+    tail = min(sum(weights[: at + 1]), sum(weights[at:]))
+    expected = sum(n * right / size for size, right, n, _ in strata)
+    return observed, expected, min(1.0, 2 * tail / sum(weights))
 
 
 def split_half(matrix: np.ndarray) -> float:

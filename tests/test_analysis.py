@@ -1,11 +1,16 @@
 """Known answers for the statistics: chain algebra, shrinkage, noise tests, voting."""
 
+from collections import Counter
+from fractions import Fraction
+from itertools import combinations
+
 import numpy as np
 import pytest
 
 from review_vs_resolve.analysis import (
     chain_curve,
     dispersion_test,
+    exact_stratified_test,
     logit_shift,
     majority_of_three,
     mean_ci,
@@ -74,6 +79,47 @@ def test_dispersion_test_is_calibrated_under_the_binomial_null():
     rates = rng.uniform(0, 1, 60)
     real = [rng.binomial(1, r, 4) for r in rates]
     assert dispersion_test(real, n_perm=200)[1] < 0.01
+
+
+def test_one_stratum_is_fishers_exact_test():
+    # Fisher's tea-tasting table: 4 of 8 cups had the milk poured first, and all 4 cups picked
+    # as milk-first were. P(4 of 4) = 1 / C(8, 4) = 1/70, and the two-sided p is 2/70.
+    assert exact_stratified_test([(8, 4, 4, 4)]) == pytest.approx((4, 2.0, 2 / 70))
+    # 3 of 4 focus outcomes right and 0 of the other 6: P(k >= 3) = C(3, 3) C(7, 1) / C(10, 4).
+    assert exact_stratified_test([(10, 3, 4, 3)]) == pytest.approx((3, 1.2, 2 * 7 / 210))
+    # None of 4 right: P(k <= 0) = C(7, 4) / C(10, 4) = 35/210.
+    assert exact_stratified_test([(10, 3, 4, 0)]) == pytest.approx((0, 1.2, 2 * 35 / 210))
+    assert exact_stratified_test([(10, 3, 4, 1)])[2] == 1.0  # twice a tail above 1/2 is capped
+
+
+def test_two_strata_match_brute_force_enumeration():
+    # Under the null every choice of the focus outcomes within each stratum is equally likely.
+    first, second = (1, 1, 0, 0, 0), (1, 0, 1, 0)
+    draws = [(sum(a), sum(b)) for a in combinations(first, 2) for b in combinations(second, 3)]
+    totals = Counter(a + b for a, b in draws)
+    mean = Fraction(sum(totals.elements()), len(draws))
+    pvalues = set()
+    for a, b in set(draws):
+        lower = sum(c for t, c in totals.items() if t <= a + b)
+        upper = sum(c for t, c in totals.items() if t >= a + b)
+        p = min(Fraction(1), Fraction(2 * min(lower, upper), len(draws)))
+        result = exact_stratified_test([(5, 2, 2, a), (4, 2, 3, b)])
+        assert result == pytest.approx((a + b, float(mean), float(p)))
+        pvalues.add(p)
+    assert len(pvalues) >= 3
+
+
+def test_exact_test_is_symmetric_in_right_and_wrong_and_in_the_two_groups():
+    strata = [(6, 4, 2, 2), (5, 1, 3, 0), (7, 3, 4, 3), (4, 2, 1, 1)]
+    observed, expected, p = exact_stratified_test(strata)
+    flipped = [(size, size - right, n, n - k) for size, right, n, k in strata]
+    swapped = [(size, right, size - n, right - k) for size, right, n, k in strata]
+    focus_n = sum(n for _, _, n, _ in strata)
+    expected_flipped = (focus_n - observed, focus_n - expected, p)
+    assert exact_stratified_test(flipped) == pytest.approx(expected_flipped)
+    assert exact_stratified_test(swapped)[2] == pytest.approx(p)
+    with pytest.raises(ValueError):
+        exact_stratified_test([(4, 1, 2, 2)])
 
 
 def test_split_half_reliability_extremes():
