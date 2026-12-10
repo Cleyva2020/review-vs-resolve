@@ -33,7 +33,7 @@ CALLS = {"fresh": {"phase": "fresh"}, "review": {"phase": "chain", "op": OP, "ro
 WAYS = {
     "first": ("keep the first answer (fresh attempts 0 and 1)", 1, 0),
     "review": ("first answer, then one `review` round of it", 1, 1),
-    "new": ("ask again, keep the new answer (fresh attempts 2 to 5)", 1, 0),
+    "new": ("first answer, then ask again; keep the new one (fresh attempts 2 to 5)", 2, 0),
     "vote": ("majority vote of three attempts (all triples of the six)", 3, 0),
 }
 VOTES = {"vote": "all triples of the six attempts", "vote_new": "triples of the four new attempts"}
@@ -95,7 +95,8 @@ def spending(trials: list[stats.Trial], items: dict, ids: list[str], model: str)
 
 def first_batch_tokens(trials: list[stats.Trial], model: str) -> dict | None:
     """First batch: mean tokens read and written by a first answer plus two `review` rounds and
-    by three fresh attempts, the calls behind its "after 2 rounds" and "majority of 3 fresh"."""
+    by three fresh attempts, the calls behind its "after 2 rounds" and "majority of 3 fresh".
+    Chains start only from the model's own fresh attempts (template turns are phase "seeded")."""
     fresh = call_costs(trials, model, phase="fresh")
     rounds = [call_costs(trials, model, phase="chain", op=OP, round=r) for r in (1, 2)]
     if fresh is None or None in rounds:
@@ -121,6 +122,15 @@ def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:
         "second_batch": batch,
         "pooled": same_problem_tests(first[0] + trials, first[1] | second[1], model),
         "cut_off": cut_off(trials, model),
+    }
+
+
+def costs(first: Batch, second: Batch, model: str = MODEL) -> dict:
+    """What the calls cost and the votes beside review (descriptive, added after the runs), on
+    the complete problems of the second batch; kept out of analyse() for its bootstraps."""
+    ids = complete_problems(second[0], list(second[1]), model)
+    trials = [t for t in second[0] if t.item in set(ids)]
+    return {
         "spending": spending(trials, second[1], ids, model),
         "first_batch_tokens": first_batch_tokens(first[0], model),
     }
@@ -134,7 +144,8 @@ def second_batch(results: Path) -> dict | None:
         return stats.load_trials(path, items), items
 
     if (results / "batch2" / "transcripts").is_dir():
-        return analyse(read(results), read(results / "batch2"))
+        first, second = read(results), read(results / "batch2")
+        return analyse(first, second) | costs(first, second)
     return None
 
 
@@ -194,7 +205,12 @@ def section(summary: dict) -> str:
         "expected count is what review would score if it were right as often as the review "
         "replies and new attempts on each problem taken together.",
     )
-    return "\n".join(lines + notes + spending_lines(s)) + "\n"
+    notes.insert(
+        1,
+        '\nThe column "against, right" counts each problem\'s new attempts once; the P8 sentence '
+        "above counts a problem's new attempts once per wrong first answer.",
+    )
+    return "\n".join(lines + notes + (spending_lines(s) if "spending" in s else [])) + "\n"
 
 
 def spending_lines(s: dict) -> list[str]:
@@ -252,6 +268,7 @@ def spending_lines(s: dict) -> list[str]:
             f"and wrote {w['review']:.0f} tokens per problem on average "
             f"({r['review'] + w['review']:.0f} in all), against {r['vote']:.0f} and "
             f"{w['vote']:.0f} ({r['vote'] + w['vote']:.0f}) for three fresh attempts: the calls "
-            'behind "after 2 rounds" and "majority of 3 fresh" in its own-answers table.',
+            'behind "after 2 rounds" and "majority of 3 fresh" in its own-answers table. Every '
+            "first-batch `review` chain starts from one of the model's own fresh attempts.",
         ]
     return lines

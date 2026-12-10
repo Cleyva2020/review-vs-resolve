@@ -14,6 +14,7 @@ from review_vs_resolve.run import fresh_jobs, run_chains, transcript_path
 from review_vs_resolve.second_batch import (
     analyse,
     call_costs,
+    costs,
     cut_off,
     first_batch_tokens,
     section,
@@ -63,7 +64,7 @@ def test_a_planted_review_deficit_is_found_and_incomplete_problems_are_left_out(
     first = batch(tmp_path / "first", earlier, planted(earlier, gap=0.35, seed=2))
     second = batch(tmp_path / "second", items, truths, chained=70)
 
-    s = analyse(first, second, model="sim")
+    s = analyse(first, second, model="sim") | costs(first, second, model="sim")
 
     assert (s["problems"], s["complete"]) == (80, 70)
     assert s["p8"]["verdict"] == "confirmed"
@@ -80,7 +81,8 @@ def test_a_planted_review_deficit_is_found_and_incomplete_problems_are_left_out(
     report = section({"second_batch": s})
     assert "**P8: confirmed.**" in report and "| both batches (descriptive) |" in report
     assert "0.000" not in report and "\nBoth batches, by wording (descriptive):" in report
-    assert "### What a call costs" in report and "| a `review` round | 140 |" in report
+    assert "| a `review` round | 140 |" in report and "| first answer, then ask again;" in report
+    assert "### What a call costs" not in section({"second_batch": analyse(first, second, "sim")})
 
 
 def test_equal_rates_are_not_rejected_more_often_than_the_nominal_rate(tmp_path):
@@ -183,6 +185,7 @@ def test_spending_sums_costs_and_pairs_votes_over_problems():
         0.4,
     ]
     assert (w["review"]["calls"], w["review"]["read"], w["review"]["written"]) == (2, 500, 500)
+    assert (w["new"]["calls"], w["new"]["read"], w["new"]["written"]) == (2, 200, 400)
     assert (w["vote"]["calls"], w["vote"]["read"], w["vote"]["written"]) == (3, 300, 600)
     # A vote of the four new attempts is right on a (1.0) and wrong on b.
     diffs = {k: v["difference"][0] for k, v in s["paired"].items()}

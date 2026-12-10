@@ -23,14 +23,15 @@ answers. New attempts are fresh attempts 2 to 5.
 - **Over all answers, reviewing gained little.** 191 of 220 answers were right after one review
   (0.87), against 185 before it (0.84). New attempts at the same problems were right 361 of 440
   times (0.82), and the gain over them is not established (exact p = 0.12).
-- **A review writes about as much as a new attempt but reads four times as much.** Each is one
-  call. A review read 595 tokens and wrote 391 on average; a new attempt read 149 and wrote 402.
+- **A review writes about as much as a new attempt but reads four times as much.** After a
+  first answer, each is one more call. A review read 595 tokens and wrote 391 on average; a new
+  attempt read 149 and wrote 402.
 
-| Way to spend calls on one problem | calls | tokens read | tokens written | right |
+| Way to spend calls on one problem | calls | tokens read | tokens written | share right |
 |---|---|---|---|---|
 | keep the first answer | 1 | 149 | 402 | 0.84 [0.79, 0.89] |
 | first answer, then one review | 2 | 744 | 793 | 0.87 [0.82, 0.91] |
-| ask again, keep the new answer | 1 | 149 | 402 | 0.82 [0.78, 0.86] |
+| first answer, then ask again | 2 | 298 | 803 | 0.82 [0.78, 0.86] |
 | majority vote of three attempts | 3 | 448 | 1205 | 0.91 [0.88, 0.95] |
 
 - **Added after the results: a vote of three attempts may beat one review, but it is not
@@ -150,11 +151,10 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 
 ## Limitations
 
-- **The two arms matched in calls, not in tokens read.** Fixed in advance: one call each, with
-  the same 1200-token reply limit. Observed, not fixed: a review and a new attempt wrote about as
-  many tokens (391 against 402 on average) and took about as long (10.5 against 10.1 seconds).
-  They did not match in tokens read (595 against 149), and keeping the reviewed answer costs two
-  calls per problem, counting the first answer, against one for a new attempt.
+- **The two arms matched in calls, not in tokens read.** Fixed in advance: after a first answer,
+  one more call each, with the same 1200-token reply limit. Observed, not fixed: a review and a
+  new attempt wrote about as many tokens (391 against 402 on average) and took about as long
+  (10.5 against 10.1 seconds). They did not match in tokens read (595 against 149).
 - **The second batch is one model on one kind of problem.** `qwen3.5:4b` with thinking off, one
   review wording, one round. The gap is widest on the problems worded "correctly passes over"
   (review fixed 2 of 14, new attempts were right 0.59 of the time) and holds on the rest (10 of
