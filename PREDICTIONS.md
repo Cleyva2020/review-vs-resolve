@@ -449,3 +449,12 @@ than a new attempt at the same problem.
 **What the second batch cannot test.** It has no template turns, so own fix against template
 wrong turns is not repeated. Like the first batch's chains, it rests on one model, one operator
 and one round.
+
+**Note, 2026-12-10 00:53, before the rest of the second batch was sent.** The run was stopped
+after 21 replies, when the loaded model's size passed the 6 GB limit: 4.3 GB after the first
+request and 6.1 GB after 21, while free memory stayed above 70%. As in the first batch, the
+runner's prefix cache keeps every conversation. The 21 replies are kept. From here, each problem
+is sent whole, in file order (its 6 fresh attempts, then its 2 `review` rounds), and the model is
+unloaded after each problem; the three parts above no longer apply. Unchanged: the request
+bodies, the four-hour limit counted from the first request (sending stops at 04:41), and the
+rule that a problem counts only if all 8 of its replies exist.

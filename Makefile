@@ -45,13 +45,14 @@ send-gemma4-12b:
 
 # Sends the 880 requests of the second batch (PREDICTIONS.md, addendum 4) to qwen3.5:4b on the
 # Ollama server on localhost, one at a time: 6 fresh attempts and one `review` round after fresh
-# attempts 0 and 1, on each of 110 problems. It runs in three parts (the first 48 problems, the
-# first 96, then all), so that a stop leaves whole problems. The model needs about 4.8 GB of
-# memory loaded with a 4096-token context. Start the server with OLLAMA_NUM_PARALLEL=1,
+# attempts 0 and 1, on each of 110 problems. It sends one problem at a time, in file order, and
+# unloads the model after each: the runner's prefix cache keeps every conversation, and without
+# the unloads the loaded size grew from 4.3 GB after the first request to 6.1 GB after 21 (about
+# 0.09 GB per request; a problem is 8 requests). Start the server with OLLAMA_NUM_PARALLEL=1,
 # OLLAMA_MAX_LOADED_MODELS=1 and OLLAMA_CONTEXT_LENGTH=4096.
 send-second-batch:
-	for n in 48 96 110; do \
-		$(RUN) run $(BATCH2) --phases fresh --kf 6 --first $$n --send && \
+	for k in $$(seq 1 110); do \
+		$(RUN) run $(BATCH2) --phases fresh --kf 6 --first $$k --send && \
 		$(RUN) run $(BATCH2) --phases chains --chain-ops review --chains 2 --rounds 1 \
-			--first $$n --send || exit 1; \
+			--first $$k --send && ollama stop qwen3.5:4b || exit 1; \
 	done
