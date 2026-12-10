@@ -36,6 +36,8 @@ class Trial:
     label: str  # right, a fallacy name, other, or unparseable
     cut: bool = False  # the reply stopped at the reply limit
     tokens: int | None = None  # generated tokens, as the server or tool reported them
+    read: int | None = None  # prompt tokens, as the server or tool reported them
+    seconds: float | None = None  # wall time of the call
 
     @property
     def right(self) -> bool:
@@ -69,6 +71,8 @@ def load_trials(
                         label=label(value, item, tolerance),
                         cut=record["response"].get("finish_reason") in ("length", "max_tokens"),
                         tokens=record["response"].get("usage", {}).get("completion_tokens"),
+                        read=record["response"].get("usage", {}).get("prompt_tokens"),
+                        seconds=record.get("elapsed_s"),
                     )
                 )
     return trials
@@ -103,6 +107,15 @@ def mean_ci(values: np.ndarray, **kwargs: int) -> tuple[float, float, float]:
     values = np.asarray(values, float)
     values = values[~np.isnan(values)]
     return bootstrap(lambda idx: float(values[idx].mean()), len(values), **kwargs)
+
+
+def sign_flip_test(diffs: np.ndarray, n_flips: int = 10_000, seed: int = 0) -> float:
+    """Two-sided p that paired per-item differences have mean zero: each item's sign is flipped
+    at random, and p counts the flips whose mean is at least as far from zero as observed."""
+    d = np.asarray(diffs, float)
+    flips = np.random.default_rng(seed).choice([-1.0, 1.0], size=(n_flips, len(d)))
+    extreme = np.abs(flips @ d) >= abs(d.sum()) - 1e-9
+    return float((1 + extreme.sum()) / (1 + n_flips))
 
 
 def unbiased_square(matrix: np.ndarray) -> np.ndarray:

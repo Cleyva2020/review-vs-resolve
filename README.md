@@ -13,16 +13,31 @@ or wrong without a judge.
 ## Finding
 
 The registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new problems, one small
-model (`qwen3.5:4b`), six new attempts at each problem, and one review of each of the first two
-answers.
+model (`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the first two
+answers. New attempts are fresh attempts 2 to 5.
 
 - **When the first answer was wrong, asking again was right about twice as often as reviewing.**
   Review fixed 12 of 35 wrong answers (0.34). New attempts at the same problems were right 0.71
   of the time. The difference is −0.37 [−0.53, −0.21], exact p < 0.001.
 - **Review almost never broke a right answer.** 179 of 185 stayed right.
 - **Over all answers, reviewing gained little.** 191 of 220 answers were right after one review
-  (0.87), against 185 before it (0.84). New attempts at the same problems were right 0.84 of the
-  time, and the gain over them is not established (exact p = 0.12).
+  (0.87), against 185 before it (0.84). New attempts at the same problems were right 361 of 440
+  times (0.82), and the gain over them is not established (exact p = 0.12).
+- **A review writes about as much as a new attempt but reads four times as much.** Each is one
+  call. A review read 595 tokens and wrote 391 on average; a new attempt read 149 and wrote 402.
+
+| Way to spend calls on one problem | calls | tokens read | tokens written | right |
+|---|---|---|---|---|
+| keep the first answer | 1 | 149 | 402 | 0.84 [0.79, 0.89] |
+| first answer, then one review | 2 | 744 | 793 | 0.87 [0.82, 0.91] |
+| ask again, keep the new answer | 1 | 149 | 402 | 0.82 [0.78, 0.86] |
+| majority vote of three attempts | 3 | 448 | 1205 | 0.91 [0.88, 0.95] |
+
+- **Added after the results: a vote of three attempts may beat one review, but it is not
+  established.** Over all triples of the six attempts the vote ended right +0.044 [+0.004, +0.086]
+  more often than a first answer plus one review (sign-flip p = 0.036). Over triples of the four
+  new attempts only, which no review saw, the difference is +0.039 [−0.017, +0.094] (p = 0.17).
+  The vote beat a single new attempt by +0.087 to +0.092 (p < 0.001). No verdict rests on these.
 
 For this model a review is safe but weak. It seldom damages a right answer and seldom repairs a
 wrong one, while a new attempt at the same problem usually gets it right.
@@ -135,6 +150,11 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 
 ## Limitations
 
+- **The two arms matched in calls, not in tokens read.** Fixed in advance: one call each, with
+  the same 1200-token reply limit. Observed, not fixed: a review and a new attempt wrote about as
+  many tokens (391 against 402 on average) and took about as long (10.5 against 10.1 seconds).
+  They did not match in tokens read (595 against 149), and keeping the reviewed answer costs two
+  calls per problem, counting the first answer, against one for a new attempt.
 - **The second batch is one model on one kind of problem.** `qwen3.5:4b` with thinking off, one
   review wording, one round. The gap is widest on the problems worded "correctly passes over"
   (review fixed 2 of 14, new attempts were right 0.59 of the time) and holds on the rest (10 of

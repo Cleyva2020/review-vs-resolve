@@ -6,12 +6,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
+
 from review_vs_resolve import analysis as stats
 from review_vs_resolve.own_answers import (
+    CHAINS,
+    FRESH,
+    OP,
+    by_problem,
     complete_problems,
     cut_off,
     own_fix_minus_new,
     same_problem_tests,
+    stats_ci,
 )
 from review_vs_resolve.run import load_items
 from review_vs_resolve.tables import EXACT_TESTS, fmt_p, fmt_rate, p_is
@@ -21,6 +28,82 @@ MODEL = "qwen3.5:4b"
 ROWS = [row for row in EXACT_TESTS if row[0] != "own_fix_vs_template"]
 NAMES = (("second batch", "second_batch"), ("both batches (descriptive)", "pooled"))
 Batch = tuple[list[stats.Trial], dict]
+CALLS = {"fresh": {"phase": "fresh"}, "review": {"phase": "chain", "op": OP, "round": 1}}
+# Ways to spend calls on one problem: name, then fresh attempts and review rounds per problem.
+WAYS = {
+    "first": ("keep the first answer (fresh attempts 0 and 1)", 1, 0),
+    "review": ("first answer, then one `review` round of it", 1, 1),
+    "new": ("ask again, keep the new answer (fresh attempts 2 to 5)", 1, 0),
+    "vote": ("majority vote of three attempts (all triples of the six)", 3, 0),
+}
+VOTES = {"vote": "all triples of the six attempts", "vote_new": "triples of the four new attempts"}
+
+
+def call_costs(trials: list[stats.Trial], model: str, **where: object) -> dict | None:
+    """The calls matching `where`: how many, mean tokens read (prompt) and written (reply), mean
+    seconds (NaN where none was recorded), and how many replies stopped at the reply limit. None
+    if there are no such calls."""
+    calls = [t for t in trials if t.model == model and where.items() <= vars(t).items()]
+    if not calls:
+        return None
+    fields = {"read": "read", "written": "tokens", "seconds": "seconds"}
+    mean = {
+        k: round(float(np.array([getattr(t, f) for t in calls], float).mean()), 2)
+        for k, f in fields.items()
+    }
+    return {"calls": len(calls), **mean, "cut": sum(t.cut for t in calls)}
+
+
+def spending(trials: list[stats.Trial], items: dict, ids: list[str], model: str) -> dict:
+    """Cost per call; four ways to spend calls on one problem, with their cost and the share of
+    problems right; and two votes (over all six attempts, and over the four new attempts that no
+    review saw) against review and a new attempt, paired over problems with a sign-flip p."""
+    calls = {k: call_costs(trials, model, **w) for k, w in CALLS.items()}
+    g = by_problem(trials, model)
+
+    def right(kind: str, samples: range) -> np.ndarray:
+        return np.array([np.mean([g[i][kind][s].right for s in samples]) for i in ids])
+
+    def vote(samples: range) -> np.ndarray:
+        values = {i: [g[i]["fresh"][s].value for s in samples] for i in ids}
+        return np.array(
+            [stats.majority_of_three(values[i], float(items[i].truth) * 100) for i in ids]
+        )
+
+    right_by = {
+        "first": right("fresh", range(CHAINS)),
+        "review": right("review", range(CHAINS)),
+        "new": right("fresh", range(CHAINS, FRESH)),
+        "vote": vote(range(FRESH)),
+        "vote_new": vote(range(CHAINS, FRESH)),
+    }
+    ways = {
+        k: {
+            "calls": f + r,
+            **{x: f * calls["fresh"][x] + r * calls["review"][x] for x in ("read", "written")},
+            "right": stats_ci(right_by[k]),
+        }
+        for k, (_, f, r) in WAYS.items()
+    }
+    diffs = {f"{v}_vs_{o}": right_by[v] - right_by[o] for o in ("review", "new") for v in VOTES}
+    paired = {
+        k: {"difference": stats_ci(d), "p": round(stats.sign_flip_test(d), 4)}
+        for k, d in diffs.items()
+    }
+    return {"calls": calls, "ways": ways, "paired": paired}
+
+
+def first_batch_tokens(trials: list[stats.Trial], model: str) -> dict | None:
+    """First batch: mean tokens read and written by a first answer plus two `review` rounds and
+    by three fresh attempts, the calls behind its "after 2 rounds" and "majority of 3 fresh"."""
+    fresh = call_costs(trials, model, phase="fresh")
+    rounds = [call_costs(trials, model, phase="chain", op=OP, round=r) for r in (1, 2)]
+    if fresh is None or None in rounds:
+        return None
+    return {
+        f: {"review": fresh[f] + sum(r[f] for r in rounds), "vote": 3 * fresh[f]}
+        for f in ("read", "written")
+    }
 
 
 def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:
@@ -38,6 +121,8 @@ def analyse(first: Batch, second: Batch, model: str = MODEL) -> dict:
         "second_batch": batch,
         "pooled": same_problem_tests(first[0] + trials, first[1] | second[1], model),
         "cut_off": cut_off(trials, model),
+        "spending": spending(trials, second[1], ids, model),
+        "first_batch_tokens": first_batch_tokens(first[0], model),
     }
 
 
@@ -79,9 +164,9 @@ def section(summary: dict) -> str:
         f"{fmt(s['new_right'])}, difference {fmt(s['difference'])}: each problem counted once "
         "per wrong first answer, with 95% bootstrap intervals over problems.",
         "",
-        "| Problems | round 1 after | against | problems | right | expected if no difference "
-        "| exact p |",
-        "|---|---|---|---|---|---|---|",
+        "| Problems | round 1 after | against | problems | right | against, right "
+        "| expected if no difference | exact p |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     notes = []
     for name, key in NAMES:
@@ -89,7 +174,8 @@ def section(summary: dict) -> str:
             t = s[key][test]
             lines.append(
                 f"| {name} | {group} | {other} | {t['problems']} | {t['right'][0]} of "
-                f"{t['right'][1]} | {t['expected']:.2f} | {fmt_p(t['p'])} |"
+                f"{t['right'][1]} | {t['other_right'][0]} of {t['other_right'][1]} | "
+                f"{t['expected']:.2f} | {fmt_p(t['p'])} |"
             )
         a, b = (s[key]["own_fix_by_wording"][w] for w in ("passes_over", "other"))
         notes.append(
@@ -100,4 +186,72 @@ def section(summary: dict) -> str:
             f"{fmt_rate(a['new_right'])} of the time, and {b['own_fixed'][0]} of "
             f"{b['own_fixed'][1]} on the other {b['problems']} ({fmt_rate(b['new_right'])})."
         )
-    return "\n".join(lines + notes) + "\n"
+    a = s["second_batch"]["round1_vs_new"]
+    notes.insert(
+        0,
+        f"\nSecond batch, all own answers: new attempts were right {a['other_right'][0]} of "
+        f"{a['other_right'][1]} times ({a['other_right'][0] / a['other_right'][1]:.2f}). The "
+        "expected count is what review would score if it were right as often as the review "
+        "replies and new attempts on each problem taken together.",
+    )
+    return "\n".join(lines + notes + spending_lines(s)) + "\n"
+
+
+def spending_lines(s: dict) -> list[str]:
+    """Cost per call and ways to spend calls on one problem, added after the runs."""
+    sp, fb = s["spending"], s["first_batch_tokens"]
+    lines = [
+        "",
+        "### What a call costs, and other ways to spend calls (descriptive, added after the runs)",
+        "",
+        "Tokens read are a call's prompt tokens and tokens written its reply tokens, as the "
+        "server reported them; seconds are wall time per call, sent one at a time (a problem's "
+        "first call also loaded the model).",
+        "",
+        "| Call | calls | mean tokens read | mean tokens written | mean seconds | cut off |",
+        "|---|---|---|---|---|---|",
+    ]
+    for k, c in sp["calls"].items():
+        lines.append(
+            f"| {'a fresh attempt' if k == 'fresh' else 'a `review` round'} | {c['calls']} | "
+            f"{c['read']:.1f} | {c['written']:.1f} | "
+            f"{c['seconds']:.1f} | {c['cut']} |"
+        )
+    lines += [
+        "",
+        "Four ways to spend calls on one problem. Costs are sums of the mean costs per call "
+        "above; share right is the mean over problems, with a 95% bootstrap interval over "
+        "problems.",
+        "",
+        "| Way | calls | tokens read | tokens written | total tokens | share of problems right |",
+        "|---|---|---|---|---|---|",
+    ]
+    for k, w in sp["ways"].items():
+        lines.append(
+            f"| {WAYS[k][0]} | {w['calls']} | {w['read']:.0f} | {w['written']:.0f} | "
+            f"{w['read'] + w['written']:.0f} | {fmt(w['right'])} |"
+        )
+    lines += [
+        "",
+        "The vote against review and against one new attempt, paired over problems: mean "
+        "difference in share right with a 95% bootstrap interval over problems, and a two-sided "
+        "sign-flip p over problems (10,000 random flips). This comparison was added after the "
+        "runs and carries no verdict.",
+        "",
+        "| Majority vote of three | against | difference | sign-flip p |",
+        "|---|---|---|---|",
+    ]
+    for key, d in sp["paired"].items():
+        v, o = key.split("_vs_")
+        lines.append(f"| {VOTES[v]} | {WAYS[o][0]} | {fmt(d['difference'], 3)} | {fmt_p(d['p'])} |")
+    if fb:
+        r, w = fb["read"], fb["written"]
+        lines += [
+            "",
+            f"First batch, {MODEL}: a first answer plus two `review` rounds read {r['review']:.0f} "
+            f"and wrote {w['review']:.0f} tokens per problem on average "
+            f"({r['review'] + w['review']:.0f} in all), against {r['vote']:.0f} and "
+            f"{w['vote']:.0f} ({r['vote'] + w['vote']:.0f}) for three fresh attempts: the calls "
+            'behind "after 2 rounds" and "majority of 3 fresh" in its own-answers table.',
+        ]
+    return lines

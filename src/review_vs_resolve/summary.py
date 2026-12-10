@@ -514,10 +514,12 @@ def exact_test(focus: dict[str, list[bool]], other: dict[str, list[bool]]) -> di
         for i, f in focus.items()
         if other.get(i)
     ]
+    against = [other[i] for i in focus if other.get(i)]
     observed, expected, p = stats.exact_stratified_test(strata)
     return {
         "problems": len(strata),
         "right": [observed, sum(n for _, _, n, _ in strata)],
+        "other_right": [sum(map(sum, against)), sum(map(len, against))],
         "expected": round(expected, 4),
         "p": round(p, 4),
     }

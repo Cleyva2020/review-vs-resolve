@@ -133,18 +133,49 @@ Replies that stopped at the 1200-token reply limit count as wrong: 7 `review` re
 
 **P8: confirmed.** After a wrong first answer, `review` ended right in 12 of 35 cases on 32 problems, against 22.00 expected if it were right as often as a new attempt at the same problem (exact p < 0.001). Own fix 0.34 [0.19, 0.52], new attempts 0.71 [0.63, 0.81], difference -0.37 [-0.53, -0.21]: each problem counted once per wrong first answer, with 95% bootstrap intervals over problems.
 
-| Problems | round 1 after | against | problems | right | expected if no difference | exact p |
-|---|---|---|---|---|---|---|
-| second batch | own wrong answers (own fix) | new attempts | 32 | 12 of 35 | 22.00 | < 0.001 |
-| second batch | own right answers (own keep) | new attempts | 107 | 179 of 185 | 162.67 | < 0.001 |
-| second batch | all own answers | new attempts | 110 | 191 of 220 | 184.00 | 0.12 |
-| both batches (descriptive) | own wrong answers (own fix) | new attempts | 47 | 20 of 52 | 33.53 | < 0.001 |
-| both batches (descriptive) | own right answers (own keep) | new attempts | 145 | 240 of 248 | 219.73 | < 0.001 |
-| both batches (descriptive) | all own answers | new attempts | 150 | 260 of 300 | 252.33 | 0.14 |
+| Problems | round 1 after | against | problems | right | against, right | expected if no difference | exact p |
+|---|---|---|---|---|---|---|---|
+| second batch | own wrong answers (own fix) | new attempts | 32 | 12 of 35 | 94 of 128 | 22.00 | < 0.001 |
+| second batch | own right answers (own keep) | new attempts | 107 | 179 of 185 | 355 of 428 | 162.67 | < 0.001 |
+| second batch | all own answers | new attempts | 110 | 191 of 220 | 361 of 440 | 184.00 | 0.12 |
+| both batches (descriptive) | own wrong answers (own fix) | new attempts | 47 | 20 of 52 | 139 of 188 | 33.53 | < 0.001 |
+| both batches (descriptive) | own right answers (own keep) | new attempts | 145 | 240 of 248 | 486 of 580 | 219.73 | < 0.001 |
+| both batches (descriptive) | all own answers | new attempts | 150 | 260 of 300 | 497 of 600 | 252.33 | 0.14 |
+
+Second batch, all own answers: new attempts were right 361 of 440 times (0.82). The expected count is what review would score if it were right as often as the review replies and new attempts on each problem taken together.
 
 Second batch, by wording (descriptive): own fix was 2 of 14 on the 11 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.59 of the time, and 10 of 21 on the other 21 (0.80).
 
 Both batches, by wording (descriptive): own fix was 4 of 22 on the 17 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.61 of the time, and 16 of 30 on the other 30 (0.80).
+
+### What a call costs, and other ways to spend calls (descriptive, added after the runs)
+
+Tokens read are a call's prompt tokens and tokens written its reply tokens, as the server reported them; seconds are wall time per call, sent one at a time (a problem's first call also loaded the model).
+
+| Call | calls | mean tokens read | mean tokens written | mean seconds | cut off |
+|---|---|---|---|---|---|
+| a fresh attempt | 660 | 149.2 | 401.6 | 10.1 | 0 |
+| a `review` round | 220 | 594.7 | 391.1 | 10.5 | 7 |
+
+Four ways to spend calls on one problem. Costs are sums of the mean costs per call above; share right is the mean over problems, with a 95% bootstrap interval over problems.
+
+| Way | calls | tokens read | tokens written | total tokens | share of problems right |
+|---|---|---|---|---|---|
+| keep the first answer (fresh attempts 0 and 1) | 1 | 149 | 402 | 551 | 0.84 [0.79, 0.89] |
+| first answer, then one `review` round of it | 2 | 744 | 793 | 1537 | 0.87 [0.82, 0.91] |
+| ask again, keep the new answer (fresh attempts 2 to 5) | 1 | 149 | 402 | 551 | 0.82 [0.78, 0.86] |
+| majority vote of three attempts (all triples of the six) | 3 | 448 | 1205 | 1652 | 0.91 [0.88, 0.95] |
+
+The vote against review and against one new attempt, paired over problems: mean difference in share right with a 95% bootstrap interval over problems, and a two-sided sign-flip p over problems (10,000 random flips). This comparison was added after the runs and carries no verdict.
+
+| Majority vote of three | against | difference | sign-flip p |
+|---|---|---|---|
+| all triples of the six attempts | first answer, then one `review` round of it | 0.044 [0.004, 0.086] | 0.036 |
+| triples of the four new attempts | first answer, then one `review` round of it | 0.039 [-0.017, 0.094] | 0.17 |
+| all triples of the six attempts | ask again, keep the new answer (fresh attempts 2 to 5) | 0.092 [0.069, 0.118] | < 0.001 |
+| triples of the four new attempts | ask again, keep the new answer (fresh attempts 2 to 5) | 0.087 [0.064, 0.110] | < 0.001 |
+
+First batch, qwen3.5:4b: a first answer plus two `review` rounds read 1756 and wrote 1116 tokens per problem on average (2872 in all), against 443 and 1167 (1610) for three fresh attempts: the calls behind "after 2 rounds" and "majority of 3 fresh" in its own-answers table.
 
 ## Larger models (PREDICTIONS.md, addendum 5)
 
