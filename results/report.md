@@ -150,6 +150,14 @@ Second batch, by wording (descriptive): own fix was 2 of 14 on the 11 problems w
 
 Both batches, by wording (descriptive): own fix was 4 of 22 on the 17 problems worded "correctly passes over" that had a wrong first answer, where new attempts were right 0.61 of the time, and 16 of 30 on the other 30 (0.80).
 
+### Review against asking again and against keeping the answer (descriptive, added after the runs)
+
+Per problem, the share of `review` replies right minus the share of new attempts right is 0.048 [-0.009, 0.102] (95% bootstrap interval over problems); the exact test of all own answers against new attempts above gives p = 0.12. Against keeping the first answer, review fixed 12 wrong first answers and broke 6 right ones (two-sided exact binomial p = 0.24).
+
+What one `review` round did to the first answer: of 185 right ones, 179 stayed right, 2 changed to a wrong number and 4 replies gave no answer; of 35 wrong ones, 20 came back as the same wrong number (within the scoring tolerance), 12 were fixed, 0 changed to another wrong number and 3 replies gave no answer.
+
+P8's exact test with the 3 cut-off reviews after a wrong first answer left out: 12 of 32 right, against 20.53 expected (exact p < 0.001). By wording, on the 11 problems worded "correctly passes over": 2 of 14 against 6.60 (exact p = 0.010); on the other 21: 10 of 21 against 15.40 (exact p = 0.007).
+
 ### What a call costs, and other ways to spend calls (descriptive, added after the runs)
 
 Tokens read are a call's prompt tokens and tokens written its reply tokens, as the server reported them; seconds are wall time per call, sent one at a time (a problem's first call also loaded the model).
@@ -159,14 +167,17 @@ Tokens read are a call's prompt tokens and tokens written its reply tokens, as t
 | a fresh attempt | 660 | 149.2 | 401.6 | 10.1 | 0 |
 | a `review` round | 220 | 594.7 | 391.1 | 10.5 | 7 |
 
-Four ways to spend calls on one problem. Costs are sums of the mean costs per call above; share right is the mean over problems, with a 95% bootstrap interval over problems.
+Five ways to spend calls on one problem. Costs are the calls times the mean costs per call above; share right is the mean over problems, with a 95% bootstrap interval over problems. Asking a third time only on disagreement is averaged over every ordered choice of three distinct fresh attempts within a problem, then over problems; it keeps the answer two of three attempts agree on, so it ends right as often as the majority vote.
 
 | Way | calls | tokens read | tokens written | total tokens | share of problems right |
 |---|---|---|---|---|---|
 | keep the first answer (fresh attempts 0 and 1) | 1 | 149 | 402 | 551 | 0.84 [0.79, 0.89] |
 | first answer, then one `review` round of it | 2 | 744 | 793 | 1537 | 0.87 [0.82, 0.91] |
 | first answer, then ask again; keep the new one (fresh attempts 2 to 5) | 2 | 298 | 803 | 1102 | 0.82 [0.78, 0.86] |
+| ask twice, and a third time only if the two disagree | 2.28 | 340 | 916 | 1256 | 0.91 [0.88, 0.95] |
 | majority vote of three attempts (all triples of the six) | 3 | 448 | 1205 | 1652 | 0.91 [0.88, 0.95] |
+
+Two distinct fresh attempts at a problem agree (within the scoring tolerance) 0.72 of the time, over ordered pairs within each problem and then over problems; an agreed answer is right in 2304 of 2376 agreeing ordered pairs (0.97).
 
 The vote against review and against one new attempt, paired over problems: mean difference in share right with a 95% bootstrap interval over problems, and a two-sided sign-flip p over problems (10,000 random flips). This comparison was added after the runs and carries no verdict.
 

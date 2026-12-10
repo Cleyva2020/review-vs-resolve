@@ -109,6 +109,12 @@ def mean_ci(values: np.ndarray, **kwargs: int) -> tuple[float, float, float]:
     return bootstrap(lambda idx: float(values[idx].mean()), len(values), **kwargs)
 
 
+def binomial_test(k: int, n: int) -> float:
+    """Two-sided exact binomial p that k of n is drawn at rate one half: twice the smaller tail."""
+    tail = sum(comb(n, i) for i in range(min(k, n - k) + 1)) / 2**n if n else 1.0
+    return min(1.0, 2 * tail)
+
+
 def sign_flip_test(diffs: np.ndarray, n_flips: int = 10_000, seed: int = 0) -> float:
     """Two-sided p that paired per-item differences have mean zero: each item's sign is flipped
     at random, and p counts the flips whose mean is at least as far from zero as observed."""

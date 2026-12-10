@@ -1941,7 +1941,7 @@
     },
     "review": {
      "calls": 2,
-     "read": 743.8700000000001,
+     "read": 743.87,
      "written": 792.71,
      "right": [
       0.8682,
@@ -1959,10 +1959,20 @@
       0.8591
      ]
     },
+    "ask": {
+     "calls": 2.28,
+     "read": 340.13,
+     "written": 915.69,
+     "right": [
+      0.9127,
+      0.877,
+      0.9458
+     ]
+    },
     "vote": {
      "calls": 3,
      "read": 447.54,
-     "written": 1204.8600000000001,
+     "written": 1204.86,
      "right": [
       0.9127,
       0.877,
@@ -2003,6 +2013,13 @@
      ],
      "p": 0.0001
     }
+   },
+   "agreement": {
+    "agree": 0.72,
+    "agreed_right": [
+     2304,
+     2376
+    ]
    }
   },
   "first_batch_tokens": {
@@ -2014,6 +2031,71 @@
     "review": 1115.98,
     "vote": 1167.3600000000001
    }
+  },
+  "review_minus_new": [
+   0.0477,
+   -0.0091,
+   0.1023
+  ],
+  "fixed_broken": [
+   12,
+   6,
+   0.2379
+  ],
+  "fates": {
+   "right": {
+    "kept": 179,
+    "changed": 2,
+    "no_answer": 4
+   },
+   "wrong": {
+    "fixed": 12,
+    "repeated": 20,
+    "other_wrong": 0,
+    "no_answer": 3
+   }
+  },
+  "own_fix_vs_new_by_wording": {
+   "passes_over": {
+    "problems": 11,
+    "right": [
+     2,
+     14
+    ],
+    "other_right": [
+     27,
+     44
+    ],
+    "expected": 6.6,
+    "p": 0.0097
+   },
+   "other": {
+    "problems": 21,
+    "right": [
+     10,
+     21
+    ],
+    "other_right": [
+     67,
+     84
+    ],
+    "expected": 15.4,
+    "p": 0.0066
+   }
+  },
+  "p8_without_cut_reviews": {
+   "problems": 30,
+   "right": [
+    12,
+    32
+   ],
+   "other_right": [
+    88,
+    120
+   ],
+   "expected": 20.5333,
+   "p": 0.0005,
+   "verdict": "confirmed"
   }
  },
  "larger": {

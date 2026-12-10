@@ -16,35 +16,44 @@ The registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new prob
 model (`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the first two
 answers. New attempts are fresh attempts 2 to 5.
 
-- **When the first answer was wrong, asking again was right about twice as often as reviewing.**
-  Review fixed 12 of 35 wrong answers (0.34). New attempts at the same problems were right 0.71
-  of the time. The difference is −0.37 [−0.53, −0.21], exact p < 0.001.
-- **Review almost never broke a right answer.** 179 of 185 stayed right.
-- **Over all answers, reviewing gained little.** 191 of 220 answers were right after one review
-  (0.87), against 185 before it (0.84). New attempts at the same problems were right 361 of 440
-  times (0.82), and the gain over them is not established (exact p = 0.12).
+- **As one more call, neither clearly beats the other.** After one review 191 of 220 answers were
+  right (0.87). The first answers were right 185 times (0.84), and new attempts at the same
+  problems 361 of 440 times (0.82). Review minus a new attempt is +0.05 [−0.01, +0.10], exact
+  p = 0.12; against keeping the first answer, review fixed 12 and broke 6 (p = 0.24).
+- **A review mostly hands the first answer back.** Of 185 right first answers, 179 stayed right.
+  Of 35 wrong ones, 20 came back as the same wrong number, 12 were fixed and 3 replies were cut
+  off.
+- **So after a wrong first answer, asking again does better (registered, confirmed).** Review
+  ended right in 12 of 35 cases (0.34); new attempts at those problems were right 0.71 of the
+  time: −0.37 [−0.53, −0.21], exact p < 0.001, and p = 0.0005 with the cut-off reviews left out.
+  Nobody knows in advance that a first answer is wrong, so this is not advice; it shows that a
+  review is not an independent check of the answer.
+- **Independent attempts can be compared, and that is where the gain is (added after the
+  results).** Two attempts agree 0.72 of the time, and an agreed answer is right 0.97 of the
+  time. Asking twice, and a third time only when the two disagree, ends right 0.91 of the time at
+  2.28 calls. That beats a single attempt by +0.09 (p < 0.001). Against an answer plus one review
+  it is +0.044 [+0.004, +0.086] over all attempts and +0.039 [−0.017, +0.094] over attempts no
+  review saw: not established.
 - **A review writes about as much as a new attempt but reads four times as much.** After a
   first answer, each is one more call. A review read 595 tokens and wrote 391 on average; a new
   attempt read 149 and wrote 402.
 
-| Way to spend calls on one problem | calls | tokens read | tokens written | share right |
+| After a first answer | calls | tokens read | tokens written | share right |
 |---|---|---|---|---|
-| keep the first answer | 1 | 149 | 402 | 0.84 [0.79, 0.89] |
-| first answer, then one review | 2 | 744 | 793 | 0.87 [0.82, 0.91] |
-| first answer, then ask again | 2 | 298 | 803 | 0.82 [0.78, 0.86] |
-| majority vote of three attempts | 3 | 448 | 1205 | 0.91 [0.88, 0.95] |
+| keep it | 1 | 149 | 402 | 0.84 [0.79, 0.89] |
+| review it once | 2 | 744 | 793 | 0.87 [0.82, 0.91] |
+| ask again and keep the new answer | 2 | 298 | 803 | 0.82 [0.78, 0.86] |
+| ask again; a third time only if the two disagree | 2.28 | 340 | 916 | 0.91 [0.88, 0.95] |
+| three attempts and a majority vote | 3 | 448 | 1205 | 0.91 [0.88, 0.95] |
 
-- **Added after the results: a vote of three attempts may beat one review, but it is not
-  established.** Over all triples of the six attempts the vote ended right +0.044 [+0.004, +0.086]
-  more often than a first answer plus one review (sign-flip p = 0.036). Over triples of the four
-  new attempts only, which no review saw, the difference is +0.039 [−0.017, +0.094] (p = 0.17).
-  The vote beat a single new attempt by +0.087 to +0.092 (p < 0.001). No verdict rests on these.
+For this model a review is safe but weak: it returns the first answer, right or wrong, far more
+often than it changes it. What a second call can add is independence. A fresh attempt that agrees
+with the first is strong evidence, and one that disagrees shows where a third is worth its cost.
 
-For this model a review is safe but weak. It seldom damages a right answer and seldom repairs a
-wrong one, while a new attempt at the same problem usually gets it right.
-
-This is one small model, one kind of problem, one review wording and one round. Larger models
-are next, with predictions written from these results before any of them is run.
+This is one small model, one kind of problem, one review wording and one round. The test on
+larger models (PREDICTIONS.md, addendum 5) ended without a main run: the four Claude models were
+right on 23 or 24 of 24 problems at every level tried, so the test has no room on them, and the
+two larger local models went over the memory limit set for the machine.
 
 ## A worked example
 
@@ -157,8 +166,8 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
   (10.5 against 10.1 seconds). They did not match in tokens read (595 against 149).
 - **The second batch is one model on one kind of problem.** `qwen3.5:4b` with thinking off, one
   review wording, one round. The gap is widest on the problems worded "correctly passes over"
-  (review fixed 2 of 14, new attempts were right 0.59 of the time) and holds on the rest (10 of
-  21, against 0.80). Seven review replies were cut off at the 1200-token limit and count as
+  (review fixed 2 of 14, new attempts were right 0.59 of the time, exact p = 0.010) and holds on
+  the rest (10 of 21, against 0.80, exact p = 0.007). Seven review replies were cut off at the 1200-token limit and count as
   wrong, as registered: three after a wrong first answer and four after a right one. No new
   attempt was cut off.
 - **First batch: few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
@@ -199,14 +208,12 @@ make reproduce   # results/summary.json, results/report.md and figures/ from the
 make run         # checks the run plan against results/transcripts; sends nothing
 ```
 
-`make run` reports the 65 missing `gemma4:12b` requests; only `make send-gemma4-12b` sends them,
-one at a time, to Ollama on localhost (the model needs roughly 9 GB of memory). Sampling at
-temperature 0.7 is not bit-reproducible, so the committed transcripts are the record.
+`make run` reports the 65 `gemma4:12b` requests that were never sent. That run was stopped and
+will not be run again (PREDICTIONS.md, addendum 3). The Makefile's `send-gemma4-12b` target,
+which would send them, still exists, but the registration closes that run. Sampling at temperature 0.7
+is not bit-reproducible, so the committed transcripts are the record.
 
 ## Next
 
-- The same test on larger models, with predictions written from this model's results before any
-  of them is run. Problems get more independent results until a model is no longer right every
-  time.
-- Reword the assay specificity; seed the error where the model errs, by breaking one likelihood in
-  its own correct solution.
+- The larger-model test on `qwen3.5:9b`, under a higher memory limit than the one it went over.
+- Seed the model's own kind of error, by breaking one likelihood in its own correct solution.
