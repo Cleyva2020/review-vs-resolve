@@ -86,7 +86,10 @@ def test_the_second_batch_gives_35_conversations_whose_requests_rebuild_exactly(
 def test_the_error_kind_test_shows_its_solutions_as_the_first_batch_showed_its_own():
     starts = wrong_starts(BATCH)
     problems, plan = kind_problems(starts), groups("error-kind", BATCH)
-    assert len(problems) == 32 and [len(g) for g in plan] == [4] * 32
+    assert len(problems) == 32 and [len(g) for g in plan] == [8] * 32
+    for jobs in plan:
+        for state in ("own-kind", "slip"):
+            assert [m["sample"] for _, m in jobs if m["state"] == state] == [0, 1, 2, 3]
     for item, jobs in zip(problems, plan, strict=True):
         assert abs(misread(item).truth - item.truth) >= Fraction(3, 100)
         for body, meta in jobs:

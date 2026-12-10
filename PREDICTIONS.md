@@ -792,8 +792,8 @@ answers, against 22.0 expected from new attempts at the same problems (P8, confi
     once, unloading after every request. A second size stop ends it.
   - A size stop before the first reply ends it at once.
 - Test 2 is sent first, then test 1: `make send-error-kind`, then `make send-no-system`, with
-  `UNLOAD_EVERY=1` for a resumed test. Sending time is limited to 1 hour for test 2 (expected
-  about 25 to 30 minutes) and 3 hours for test 1 (expected about 1.5 to 2 hours). Loads and
+  `UNLOAD_EVERY=1` for a resumed test. Sending time is limited to 2 hours for test 2 (expected
+  about 50 to 60 minutes) and 3 hours for test 1 (expected about 1.5 to 2 hours). Loads and
   unloads count toward it; time the guard keeps a test paused does not.
 - A conversation (test 1) or a problem (test 2) counts only if all of its replies exist. Any
   other is left out of every analysis.
@@ -901,8 +901,8 @@ Expected: Confirmed.
   - The 5-point rule kept a problem's seeded answers apart, so that a reply's number could match
     at most one of them. Here a reply is compared only with the right answer and with the answer
     of the solution it reviews.
-- Each solution is reviewed twice, with seeds `seed_for(problem, state, "review", s)` for s = 0
-  and 1. That is 128 requests.
+- Each solution is reviewed four times, with seeds `seed_for(problem, state, "review", s)` for
+  s = 0 to 3. That is 256 requests.
 - Reply limit 1200, as for the first batch's seeded reviews. Their longest prompt was 548
   tokens, and 2 of their 80 slip reviews were cut off.
 - Results in `results/batch2/error-kind/`.
@@ -922,12 +922,14 @@ seeded slip - own is 0.2 or less. Otherwise:
 
 Expected: Confirmed.
 
-Power, by simulation from the second batch's own rate, with 2 reviews per solution and a slip
+Power, by simulation from the second batch's own rate, with 4 reviews per solution and a slip
 fixed 0.8 of the time:
-- If g is near 0, P14 is Confirmed with probability 0.93 (0.68 if the slip is fixed 0.7 of the
+- If g is near 0, P14 is Confirmed with probability 0.98 (0.90 if the slip is fixed 0.7 of the
   time).
-- If g is near 0.13, with probability 0.67.
-- If g is near 0.3, with probability 0.10 to 0.14.
+- If g is near 0.13, with probability 0.84.
+- If g is near 0.3, with probability 0.14 to 0.16.
+
+Four reviews per solution are used because two would give 0.93 (0.68), 0.67 and 0.10 to 0.14.
 
 **Reported beside P14, with no verdict.**
 - g with own restricted to the wrong first answers of the own kind (19 on 17 problems, 4 fixed).

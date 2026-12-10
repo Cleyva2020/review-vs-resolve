@@ -112,7 +112,7 @@ send-larger-main:
 		$(if $(UNLOAD_EVERY),--unload-every $(UNLOAD_EVERY)) $(if $(BASE_URL),--base-url $(BASE_URL)) \
 		--send $(if $(CLAUDE),--claude "$(CLAUDE)" --claude-dir "$(CLAUDE_DIR)")
 
-# The two tests of PREDICTIONS.md, addendum 6, on qwen3.5:4b: 128 requests that review worked
+# The two tests of PREDICTIONS.md, addendum 6, on qwen3.5:4b: 256 requests that review worked
 # solutions carrying the model's own kind of error or the planted slip (reply limit 1200), then
 # 280 that repeat the second batch's review of each wrong first answer with and without the
 # system message (reply limit 3000). One request at a time, the model unloaded after every 2

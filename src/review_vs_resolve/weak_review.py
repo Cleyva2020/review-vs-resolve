@@ -4,7 +4,7 @@ addendum 6), both on the second batch of qwen3.5:4b:
 - `no-system`: the second batch's review request after each wrong first answer, sent again with
   and without the system message, four replies each;
 - `error-kind`: worked solutions in the first batch's template that carry the model's own most
-  common set-up error or the first batch's planted slip, each reviewed twice.
+  common set-up error or the first batch's planted slip, each reviewed four times.
 
 Without --send nothing is sent: the requests are built from the committed files and the ones
 missing from the transcripts are counted, with no server needed.
@@ -45,7 +45,7 @@ from review_vs_resolve.scoring import outcome, parse_answer
 
 MODEL = "qwen3.5:4b"
 LIMITS = {"no-system": 3000, "error-kind": 1200}  # reply limits
-REPLIES = {"no-system": 4, "error-kind": 2}  # per arm of a conversation; per seeded solution
+REPLIES = {"no-system": 4, "error-kind": 4}  # per arm of a conversation; per seeded solution
 ARMS = ("with", "without")  # the system message
 STATES = ("own-kind", "slip")  # the seeded worked solutions
 MIN_GAP = Fraction(3, 100)  # a seeded answer's least distance from the right answer
@@ -133,8 +133,8 @@ def seeded_turn(item: Item, state: str) -> str:
 
 
 def error_kind_jobs(item: Item, settings: Settings) -> list[Job]:
-    """One problem's four requests: each seeded worked solution as the assistant's turn, then the
-    review line, twice, presented and seeded as the first batch's seeded requests were."""
+    """One problem's eight requests: each seeded worked solution as the assistant's turn, then the
+    review line, four times, presented and seeded as the first batch's seeded requests were."""
     jobs = []
     for state in STATES:
         messages = [

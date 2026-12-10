@@ -276,7 +276,7 @@ def p14(right: dict, n: dict) -> dict:
 
 
 def error_kind(batch: Path, starts: list[Start], trials: list[stats.Trial]) -> dict | None:
-    """Test 2: P14 on the problems with all four seeded replies, and beside it g with own
+    """Test 2: P14 on the problems with all eight seeded replies, and beside it g with own
     restricted to first answers of the model's own kind, with cut-off replies left out, and on
     the problems whose slip solution states no probability above 1 (its decimal slip can push
     P(not H and E) and P(E) above 1), the cut-off replies, and the seeded answers handed back."""

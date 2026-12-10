@@ -101,7 +101,8 @@ def error_kind_lines(s: dict) -> list[str]:
         "",
         "### The model's own kind of error in a template",
         "",
-        f"{done} of {total} problems have both reviews of both seeded solutions.",
+        f"{done} of {total} problems have all {REPLIES['error-kind']} reviews of both seeded "
+        "solutions.",
     ]
     if not done:
         return lines
