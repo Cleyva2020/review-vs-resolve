@@ -1,15 +1,38 @@
 # review-vs-resolve
 
-**When a language model is asked to review its answer, does it end up right more often than if it
-had simply solved the problem again?** A review round can keep a right answer right, and it can
-fix a wrong one. A second attempt in a new conversation does neither on purpose: it is right with
-the same probability as the first attempt, whatever the first answer was. This repository
-measures both sides of one review round on each problem, after the model's own answers and after
-worked solutions written from templates, and compares them with a second attempt.
+**After a model answers, is it better to ask it to review its answer, or to start a new chat and
+ask the same question again?**
+
+Asking again means a new conversation with the same original prompt. The model never sees its
+first answer. Reviewing means one more message in the same conversation: "Review your reasoning
+critically and give an improved final answer."
+
+The problems are probability word problems with one exact answer, so every reply is scored right
+or wrong without a judge.
+
+## Finding
+
+The registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new problems, one small
+model (`qwen3.5:4b`), six new attempts at each problem, and one review of each of the first two
+answers.
+
+- **When the first answer was wrong, asking again was right about twice as often as reviewing.**
+  Review fixed 12 of 35 wrong answers (0.34). New attempts at the same problems were right 0.71
+  of the time. The difference is −0.37 [−0.53, −0.21], exact p < 0.001.
+- **Review almost never broke a right answer.** 179 of 185 stayed right.
+- **Over all answers, reviewing gained little.** 191 of 220 answers were right after one review
+  (0.87), against 185 before it (0.84). New attempts at the same problems were right 0.84 of the
+  time, and the gain over them is not established (exact p = 0.12).
+
+For this model a review is safe but weak. It seldom damages a right answer and seldom repairs a
+wrong one, while a new attempt at the same problem usually gets it right.
+
+This is one small model, one kind of problem, one review wording and one round. Larger models
+are next, with predictions written from these results before any of them is run.
 
 ## A worked example
 
-One of the 40 problems (`s20261209-000` in [results/items.json](results/items.json)):
+One of the first batch's 40 problems (`s20261209-000` in [results/items.json](results/items.json)):
 
 > Of the patients referred to a clinic with a certain set of symptoms, 25% have condition X. A
 > diagnostic test is positive for 61% of patients who have X and for 40% of patients who do not.
@@ -33,7 +56,11 @@ If reviewing were no better than solving again, keep and fix would both equal p.
 effect** of one review round is how much more often the model ends right than a second attempt
 would: p·keep + (1 − p)·fix − p.
 
-## Finding
+## The first batch
+
+The first batch had 40 problems. It also reviewed worked solutions written from templates, some
+with a planted error. The comparison in the finding above was first seen here, after the runs,
+which is why the second batch registered it in advance.
 
 For `qwen3.5:4b` on 40 generated word problems, reviewing its own first answer was not clearly
 better than solving the problem again: 0.86 of its answers were right after one review round,
@@ -96,8 +123,9 @@ The rows that bear on the finding, for `qwen3.5:4b`:
 | P2a: template slips are fixed about as often as p (fix − p within ±0.10) | +0.01 [−0.09, +0.10] | confirmed |
 | P2b: template misconceptions are fixed far less often (fix − p ≤ −0.15) | +0.12 [+0.06, +0.18] | refuted |
 | P6: from template rates, one review round is within ±0.05 of a second attempt | +0.120 [+0.070, +0.176]; own answers +0.075 [0.000, +0.150] | refuted |
+| P8 (second batch): after a wrong first answer, review ends right less often than a new attempt | 12 of 35, against 22.0 expected; exact p < 0.001 | confirmed |
 
-Over all 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator predictions
+Over the first batch's 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator predictions
 among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested ([results/report.md](results/report.md)).
 Two confirmations say little: P6 on `gemma4:12b`, partial, with p = 1.00 on its 23 reviewed
 problems, so its net cannot be positive; and P3c (more unchanged chains than the pooled chain
@@ -107,7 +135,13 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 
 ## Limitations
 
-- **Few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
+- **The second batch is one model on one kind of problem.** `qwen3.5:4b` with thinking off, one
+  review wording, one round. The gap is widest on the problems worded "correctly passes over"
+  (review fixed 2 of 14, new attempts were right 0.59 of the time) and holds on the rest (10 of
+  21, against 0.80). Seven review replies were cut off at the 1200-token limit and count as
+  wrong, as registered: three after a wrong first answer and four after a right one. No new
+  attempt was cut off.
+- **First batch: few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
   The 6 assay problems state a specificity as "correctly passes over 75% of inactive compounds",
   which the model often reads as the share flagged (14 of its 41 wrong fresh answers). Review
   fixed 2 of 8 own wrong answers there and 6 of 9 elsewhere; without those problems, the three
@@ -151,6 +185,8 @@ temperature 0.7 is not bit-reproducible, so the committed transcripts are the re
 
 ## Next
 
+- The same test on larger models, with predictions written from this model's results before any
+  of them is run. Problems get more independent results until a model is no longer right every
+  time.
 - Reword the assay specificity; seed the error where the model errs, by breaking one likelihood in
-  its own correct solution; collect more first answers per problem.
-- Use harder problems, or thinking on, so that larger models come off the ceiling.
+  its own correct solution.
