@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from fractions import Fraction
 
-from review_vs_resolve.items import Item
+from review_vs_resolve.items import Item, misread
 
 SYSTEM = (
     "Be concise: show only the calculation steps needed to reach the answer, in plain text "
@@ -248,6 +248,13 @@ def solution(item: Item, state: str) -> str:
     else:
         raise ValueError(f"unknown state {state!r}")
     return "\n".join([*head, *body, f"<answer>{float(answer) * 100:.1f}</answer>"])
+
+
+def misread_solution(item: Item) -> str:
+    """The `correct` template written from the model's most common set-up error (addendum 6):
+    its line for the not-H group gives the stated rate as the rate of the opposite result, and
+    every later line is computed correctly from that reading (items.misread)."""
+    return solution(misread(item), "correct")
 
 
 def probe(item: Item, kind: str) -> str:

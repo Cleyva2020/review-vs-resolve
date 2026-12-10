@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 SCENARIOS = ("assay", "diagnostic", "replication", "sensor")
@@ -144,6 +144,14 @@ class Item:
         for k in ("base", "hit", "fa"):
             fields[k] = Fraction(fields[k])
         return Item(**fields)
+
+
+def misread(item: Item) -> Item:
+    """The problem as the model's most common set-up error reads it (addendum 6): the rate given
+    for the not-H group taken as the rate of the opposite result, a specificity as a false-alarm
+    rate or a false-alarm rate as a specificity. Its truth is the answer that reading gives."""
+    item.refuse_several("misread problems")
+    return replace(item, fa=1 - item.fa, fa_format="rate" if item.fa_format == "spec" else "spec")
 
 
 def well_separated(item: Item) -> bool:

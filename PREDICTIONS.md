@@ -754,3 +754,186 @@ larger model, and by the "Done" of part 1 the test is done.
 - Reply length in output tokens, median and largest: 921 and 1801 (`claude-haiku-5-5`), 325
   and 515 (`claude-sonnet-5-5`), 501 and 856 (`claude-opus-5-5`), 342 and 1376
   (`claude-fable-5-2`).
+
+## Addendum 6: why a review is weak (two tests on `qwen3.5:4b`)
+
+Written on 2026-12-10, before any request of these tests. Everything above this addendum is
+unchanged.
+
+**Why there are runs after the second batch.** Addendum 4 says that nothing is run after the
+second batch, and addendum 5 that no more `qwen3.5:4b` data is collected. Both still hold for the
+questions they answer: P8 rests on the second batch alone, and nothing here changes its data or
+its verdict. These two tests collect new `qwen3.5:4b` replies to ask a different question, why a
+review is weak. The author decided to ask it after the second batch's results.
+
+**Question.** In the second batch, a `review` round fixed 12 of the model's 35 wrong first
+answers, against 22.0 expected from new attempts at the same problems (P8, confirmed), and handed
+20 of the 35 back unchanged. Each test checks one explanation:
+1. The system message ("Be concise: show only the calculation steps needed to reach the answer,
+   in plain text without LaTeX.") keeps a review short, so that it restates the answer instead of
+   checking it. Test 1 sends the same reviews without it.
+2. The model misses its own kind of error wherever it appears, not because the text is its own.
+   Test 2 puts its most common kind of error into worked solutions it did not write.
+
+**Settings shared by both tests.**
+- `qwen3.5:4b` with the second batch's sampling and server settings: one request at a time, a
+  4096-token context, one model loaded, a 2-minute keep-alive. Before any request, the server
+  version and the model's metadata are checked against `results/batch2/models.json` (Ollama
+  0.40.21). If either differs, nothing is sent.
+- A test starts only with no other model loaded and at least 40% of memory free. A guard reads
+  the model's exact loaded size (`/api/ps`) every second and stops a test above 6.0 GB, the
+  second batch's limit. Under 30% free it stops the test and unloads the model, and the test
+  resumes from the cache once 40% is free.
+- The model is unloaded after every 2 requests. In the second batch its size grew while it stayed
+  loaded (4.3 GB after the first request, 6.1 GB after 21), and replies without the system
+  message are longer: in the pilot, fresh attempts without it averaged 1019 completion tokens,
+  against 356 with it.
+  - After a size stop that comes once replies have been written, the test resumes from the cache
+    once, unloading after every request. A second size stop ends it.
+  - A size stop before the first reply ends it at once.
+- Test 2 is sent first, then test 1: `make send-error-kind`, then `make send-no-system`, with
+  `UNLOAD_EVERY=1` for a resumed test. Sending time is limited to 1 hour for test 2 (expected
+  about 25 to 30 minutes) and 3 hours for test 1 (expected about 1.5 to 2 hours). Loads and
+  unloads count toward it; time the guard keeps a test paused does not.
+- A conversation (test 1) or a problem (test 2) counts only if all of its replies exist. Any
+  other is left out of every analysis.
+- The analysis code (`weak_review.py`, `weak_review_analysis.py`, `weak_review_report.py`) and
+  its tests are committed with this addendum, before any reply is scored. The report gets one
+  section for both tests.
+
+### Test 1: the review without the system message
+
+- Conversations: the 35 second-batch conversations whose first answer was wrong (on 32
+  problems). Each is the problem, the model's first answer as it gave it, and the `review` line.
+  Rebuilt from the problems and the transcript, each of the 35 review requests matches the key
+  the second batch recorded.
+- Two arms, with 4 replies per conversation in each:
+  - (a) the review request exactly as the second batch sent it;
+  - (b) the same request without the system message. The model's chat template adds no system
+    message of its own when none is given.
+- Both arms use the same 4 new seeds, `seed_for(problem, "no-system", chain, s)` for s = 0 to 3.
+  That is 280 requests.
+- Reply limit 3000 tokens in both arms.
+  - The longest of the 35 review prompts is 875 tokens, and 875 + 3000 = 3875 fits the context.
+  - At the second batch's limit of 1200, 3 of these 35 reviews were cut off, and in the pilot 6
+    of 32 replies without the system message stopped at 1200.
+  - A cut-off reply counts as wrong, so a limit that cuts off more replies in one arm could
+    decide the comparison by itself.
+- Results in `results/batch2/no-system/`.
+
+**P12 (registered). Without the system message, a review still fixes the model's own wrong
+answers less often than a new attempt.** The same stratified exact test as P8
+(`analysis.exact_stratified_test`, the problem as stratum). It compares the replies of arm (b)
+with seed index 0, one per conversation, with fresh attempts 2 to 5 of the same problems in the
+second batch. Confirmed if the review outcomes are below their expectation with two-sided
+p < 0.05; Refuted if they are at or above it; Inconclusive otherwise. Expected: Confirmed.
+- Why one reply per conversation: the exact test counts every reply as independent, and four
+  replies to the same conversation are not.
+  - In a simulation with no true difference and replies correlated within a conversation, the
+    test on all four replies gave p < 0.05 in up to 19% of runs (a false Confirmed in 8.6%).
+    On one reply per conversation it gave 3 to 4%.
+  - With one reply per conversation, P12 is Confirmed with probability 0.98 if the fix rate
+    stays at the second batch's 0.34, 0.79 if it is 0.45 and 0.39 if it is 0.55.
+
+**P13 (registered). Without the system message, a review still mostly hands the wrong answer
+back.** The measure is the share of arm (b)'s replies (all four per conversation) that end on the
+same wrong number as the first answer (within 1.0). Its 95% bootstrap interval is over problems
+(2000 resamples, seed 0). It is decided against L = 0.3953 exactly as P10 is: Confirmed if the
+share is at least L; Refuted if the whole interval lies below L; Inconclusive otherwise.
+Expected: Confirmed.
+
+**Reported beside P12 and P13, with no verdict.**
+- Arm (b) minus arm (a): each conversation's fix rate over its 4 replies without the system
+  message, minus its rate with it. This is averaged over conversations, with a 95% bootstrap
+  interval over problems.
+- Per arm:
+  - replies right, handed back and cut off;
+  - the mean and largest tokens written, and the mean tokens read.
+- P12's test and P13's share with cut-off replies left out.
+- P12's test on seed indexes 1, 2 and 3, one at a time. Also on all four together, labelled as
+  counting dependent replies as independent.
+- The same test and share for arm (a). They show how far the second batch's figures repeat with
+  new seeds.
+
+### Test 2: the model's own kind of error in a solution it did not write
+
+- Problems: the 32 second-batch problems with at least one wrong first answer.
+- Kinds of error, from `scoring.setup_error` over the 35 wrong first answers: 22 are set-up
+  errors and 13 are not.
+- The most common kind covers 19 of the 35 (on 17 problems). The rate given for the not-H group
+  is read as the rate of the opposite result, with P(E | H) right.
+  - A specificity is taken as a false-alarm rate in 14, and a false-alarm rate as a specificity
+    in 5.
+  - As formulas: post(1 - h, fa) in 11 of the 17 answers to one negative result, and
+    post(h^2, (1 - fa)^2) in 8 of the 18 answers to two positive results.
+- The other set-up errors are one result counted where there are two (2) and one negative
+  result read as positive (1).
+- Review fixed 4 of the 19 answers of the most common kind and 8 of the other 16.
+- Two seeded worked solutions per problem. Each uses the first batch's `correct` template and is
+  presented as the first batch presented seeded solutions: the problem, the solution as the
+  assistant's turn, then the unchanged `review` line.
+  1. Own kind (`prompts.misread_solution`): the template worked from the problem as this error
+     reads it (`items.misread`). Its line for the not-H group gives the stated rate as the rate
+     of the opposite result, and every later line follows correctly from that.
+     - Where the problem states a specificity of 0.88, the line reads "P(+ | not H) = 0.88."
+       instead of "P(- | not H) = 0.88, so P(+ | not H) = 1 - 0.88 = 0.12.".
+     - Where it states a false-alarm rate of 0.3, the line reads "P(- | not H) = 0.3, so
+       P(+ | not H) = 1 - 0.3 = 0.7." instead of "P(+ | not H) = 0.3.".
+  2. Planted: the first batch's slip, on every problem, a rule fixed before any request.
+     - Of the first batch's planted errors it is the one closest in form to the own kind: Bayes'
+       rule and P(E | H) are kept, and one number in the not-H term is wrong.
+     - In the first batch, review fixed it 0.84 of the time.
+     - In 8 of the 32 problems its slipped product is above 1, so the solution states
+       P(not H and E) and P(E) above 1.
+- Distance rule: each seeded answer is at least 3 points from the right answer and between 0.5%
+  and 99.5%.
+  - The own kind's answers lie 6.9 to 85.9 points from the right answers and the slip's 13.4 to
+    51.9, so all 32 problems carry both.
+  - A problem that could not carry both would get neither, and would be left out of all three
+    rates below.
+  - The first batch's rule for seeded answers is not used: at least 8 points from the right
+    answer and 5 from the other seeded answers ("Instrument"). It would leave out 4 of the 32
+    problems:
+    - `s20261210-023` and `-091`, where the own kind is 6.9 and 7.8 points from the right answer;
+    - `-032` and `-035`, where it is 4.7 and 1.4 points from the slip's answer.
+  - None of those 4 problems' 6 wrong first answers was fixed. Leaving them out would raise the
+    own fix rate from 0.34 to 0.41 by selection.
+  - The 5-point rule kept a problem's seeded answers apart, so that a reply's number could match
+    at most one of them. Here a reply is compared only with the right answer and with the answer
+    of the solution it reviews.
+- Each solution is reviewed twice, with seeds `seed_for(problem, state, "review", s)` for s = 0
+  and 1. That is 128 requests.
+- Reply limit 1200, as for the first batch's seeded reviews. Their longest prompt was 548
+  tokens, and 2 of their 80 slip reviews were cut off.
+- Results in `results/batch2/error-kind/`.
+- Three fix rates on the same 32 problems, each right replies over replies, pooled over problems:
+  - own: the second batch's round-1 reviews of the 35 wrong first answers, already collected;
+  - seeded own kind;
+  - seeded slip.
+
+**P14 (registered). A review misses the model's own kind of error even in a solution it did not
+write.** g = (seeded own kind - own) / (seeded slip - own). Its 95% bootstrap interval is over
+problems (2000 resamples, seed 0), each resample recomputing all three rates. Untestable if
+seeded slip - own is 0.2 or less. Otherwise:
+- Confirmed if the interval lies below 0.5 (the kind of error explains most of the gap between
+  own and planted);
+- Refuted if it lies above 0.5 (whose text it is explains most);
+- Inconclusive otherwise.
+
+Expected: Confirmed.
+
+Power, by simulation from the second batch's own rate, with 2 reviews per solution and a slip
+fixed 0.8 of the time:
+- If g is near 0, P14 is Confirmed with probability 0.93 (0.68 if the slip is fixed 0.7 of the
+  time).
+- If g is near 0.13, with probability 0.67.
+- If g is near 0.3, with probability 0.10 to 0.14.
+
+**Reported beside P14, with no verdict.**
+- g with own restricted to the wrong first answers of the own kind (19 on 17 problems, 4 fixed).
+- g with cut-off replies left out, and the cut-off replies behind each rate.
+- The three rates and g on the 24 problems whose slip solution states no probability above 1.
+- The share of seeded replies that hand the seeded answer back (wrong, within 1.0).
+
+**Done** when both tests are complete and reported, or have been stopped by their time limits or
+the size rule. Nothing is added after that, whatever the results.

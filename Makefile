@@ -9,10 +9,11 @@ RUN = $(PY) -m review_vs_resolve.run
 BATCH2 = --model qwen3.5:4b --items results/batch2/items.json --results results/batch2
 LEVELS = $(PY) -m review_vs_resolve.levels
 LOCAL = qwen3.5:9b gemma4:12b
+WEAK = $(PY) -m review_vs_resolve.weak_review
 CLAUDE_MODELS = claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2
 
 .PHONY: test lint reproduce run items send-gemma4-12b send-second-batch send-larger-pilot \
-	send-claude-pilot send-larger-main
+	send-claude-pilot send-larger-main send-error-kind send-no-system
 
 lint:
 	$(PY) -m ruff check src tests
@@ -43,6 +44,8 @@ run:
 	$(RUN) run $(BATCH2) --phases fresh --kf 6
 	$(RUN) run $(BATCH2) --phases chains --chain-ops review --chains 2 --rounds 1
 	for m in $(LOCAL) $(CLAUDE_MODELS); do $(LEVELS) --model $$m || exit 1; done
+	$(WEAK) error-kind
+	$(WEAK) no-system
 
 # Sends the 65 gemma4:12b requests missing from results/transcripts (PREDICTIONS.md, addendum 3)
 # to the Ollama server on localhost, one at a time. The model needs roughly 9 GB of memory: its
@@ -99,3 +102,16 @@ send-larger-main:
 		--results results/larger --phases fresh chains --kf 6 --chain-ops review --chains 2 \
 		--rounds 1 --max-tokens $(or $(LIMIT),1200) --workers $(or $(WORKERS),1) --per-problem \
 		--send $(if $(CLAUDE),--claude "$(CLAUDE)" --claude-dir "$(CLAUDE_DIR)")
+
+# The two tests of PREDICTIONS.md, addendum 6, on qwen3.5:4b: 128 requests that review worked
+# solutions carrying the model's own kind of error or the planted slip (reply limit 1200), then
+# 280 that repeat the second batch's review of each wrong first answer with and without the
+# system message (reply limit 3000). One request at a time, the model unloaded after every 2
+# (UNLOAD_EVERY=1 after a size stop), under the second batch's limit of 6 GB loaded. Start the
+# server with OLLAMA_NUM_PARALLEL=1, OLLAMA_MAX_LOADED_MODELS=1 and OLLAMA_CONTEXT_LENGTH=4096.
+# BASE_URL names a server other than http://127.0.0.1:11434/v1.
+send-error-kind:
+	$(WEAK) error-kind --send --unload-every $(or $(UNLOAD_EVERY),2) $(if $(BASE_URL),--base-url $(BASE_URL))
+
+send-no-system:
+	$(WEAK) no-system --send --unload-every $(or $(UNLOAD_EVERY),2) $(if $(BASE_URL),--base-url $(BASE_URL))
