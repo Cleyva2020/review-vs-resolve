@@ -264,3 +264,15 @@ def test_pilot_reviews_are_the_requests_run_chains_sends(tmp_path):
     jobs = levels.review_jobs(items, settings, cache)
     assert [request_key(b) for b, _ in jobs] == [request_key(b) for b in sent]
     assert levels.outcomes(levels.Step(6, 1600, "review"), items, "m", cache) is not None
+
+
+def test_unload_every_unloads_after_every_n_requests_it_sends():
+    calls: list = []
+
+    def complete(body: dict) -> dict:
+        calls.append(body["n"])
+        return {"n": body["n"]}
+
+    send = run.unload_every(complete, 2, lambda: calls.append("unload"))
+    assert [send({"n": i})["n"] for i in range(5)] == [0, 1, 2, 3, 4]
+    assert calls == [0, 1, "unload", 2, 3, "unload", 4]

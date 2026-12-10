@@ -111,6 +111,15 @@ def test_the_guards_record_overrides_the_pilot_decision(tmp_path):
     )
 
 
+def test_a_level_the_size_check_rules_out_is_kept_beside_the_reason(tmp_path, monkeypatch):
+    monkeypatch.setattr(larger, "walk", lambda model, outcome: ([], None, "level 6, limit 1600"))
+    sizes = {"q": {"first_gb": 7.6, "largest_gb": 10.0, "not_run": "peak 9.64 GB"}}
+    (tmp_path / "sizes.json").write_text(json.dumps({"models": sizes}))
+    larger.transcript_path(tmp_path, "q").parent.mkdir()
+    larger.transcript_path(tmp_path, "q").touch()
+    assert larger.pilot(tmp_path, "q")["decision"] == "level 6, limit 1600; not run: peak 9.64 GB"
+
+
 def test_a_model_stopped_before_any_level_is_shown_as_not_run():
     size = {"first_gb": 7.7, "largest_gb": 13.0, "not_run": "its loaded size reached 13 GB"}
     pilot = {"steps": [], "decision": "not run: its loaded size reached 13 GB", "replies": 1}

@@ -74,6 +74,8 @@ send-second-batch:
 # 1200. That is 48 to 192 requests, one at a time, with the model unloaded after each problem.
 # Memory: the weights are 7.6 GB (qwen3.5:9b) and 7.7 GB (gemma4:12b) on disk; the loaded size
 # is read after the first request and must be at most 9.5 GB then and under 10 GB throughout.
+# Measured (PREDICTIONS.md, addendum 5 part 2): qwen3.5:9b reached 9.64 GB with one request per
+# load and passed 10 GB with two; gemma4:12b reached 13 GB after one reply. Neither had a main run.
 # Start the server with OLLAMA_NUM_PARALLEL=1, OLLAMA_MAX_LOADED_MODELS=1 and
 # OLLAMA_CONTEXT_LENGTH=4096.
 send-larger-pilot:

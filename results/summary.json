@@ -1915,12 +1915,29 @@
       "cut": 1
      }
     ],
-    "decision": "level 6, reply limit 1600; largest loaded size 10.0 GB",
+    "decision": "level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2",
     "replies": 144,
     "size": {
      "first_gb": 7.6,
      "largest_gb": 10.0,
-     "not_run": null
+     "not_run": "in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2",
+     "size_check": {
+      "source": "exact loaded sizes from the server's /api/ps every 1 s, while 3 of the k=6 pilot problems (s1006-002, s1006-017, s1006-022: the longest `review` contexts of its pilot) went through 6 fresh attempts and 2 reviews each at the 1600 limit; these replies enter no result",
+      "runs": [
+       {
+        "unload_after_requests": 2,
+        "replies": 7,
+        "largest_bytes": 10016245499,
+        "stopped": "size 10.02 GB passed 10.0 GB"
+       },
+       {
+        "unload_after_requests": 1,
+        "replies": 24,
+        "largest_bytes": 9636951890,
+        "stopped": null
+       }
+      ]
+     }
     }
    },
    "gemma4:12b": {

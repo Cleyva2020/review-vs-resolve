@@ -681,3 +681,76 @@ Details fixed with the predictions:
 **Done** when both local models and the four Claude models have each run, or have been stopped
 by the ceiling rule, the reply-limit rule or the size rule. Nothing is added after that, whatever
 the results.
+
+## Addendum 5: larger models (part 2, after the pilots)
+
+Written after the six pilots and a size check of `qwen3.5:9b`, before any main-run request.
+Nothing above is changed. No model has a main run: the four Claude models are at the ceiling, and
+neither local model stays within the memory limits. P9 to P11 are therefore not tested on a
+larger model, and by the "Done" of part 1 the test is done.
+
+### Pilot outcomes
+
+| Model | Pilot (right of 24 by level; cut-off replies) | Outcome |
+|---|---|---|
+| `qwen3.5:9b` | At 1200 tokens: k = 3, 22; k = 4, 19, but 5 of its 24 `review` replies cut off. At 1600: k = 4, 23; k = 6, 18, and 1 of its 24 `review` replies cut off. No fresh attempt cut off. | level k = 6, reply limit 1600; not run (size rule) |
+| `gemma4:12b` | One reply at k = 3, then stopped by the memory guard | not run (size rule) |
+| `claude-haiku-5-5` | 24 of 24 at every level, k = 3 to 20 | ceiling |
+| `claude-sonnet-5-5` | 24 of 24 at every level, k = 3 to 20 | ceiling |
+| `claude-opus-5-5` | 24 of 24 at every level to k = 15; 23 of 24 at k = 20 | ceiling |
+| `claude-fable-5-2` | 24 of 24 at every level, k = 3 to 20 | ceiling |
+
+### Local models: sizes in the pilot
+
+- Each pilot problem sends one request per step, and the model was unloaded after each problem,
+  so every pilot request had a model load of its own (146 loads for the 146 local requests).
+- `qwen3.5:9b`: 144 requests (48 fresh attempts and 24 `review` replies at 1200 tokens, the same
+  at 1600) in 61 minutes of sending. Its loaded size, read from `ollama ps` every 2 s, was 7.6 GB
+  at the first reading and 7.6 to 9.9 GB after that, except for one reading of 10.0 GB in the
+  pilot's last minute. From 10 GB up `ollama ps` shows whole GB, so that reading covers 9.95 to
+  10.99 GB, and whether the size passed 10 GB cannot be told from it. The guard stopped a run
+  only above 10.0, so it could not catch a size between 10.0 and 10.99 GB.
+- `gemma4:12b`: 7.7 GB at the first reading. After one reply (k = 3) a reading of 13 GB, above
+  10 GB, made the guard stop it. Under the size limit of part 1 it is not run, and it has no
+  level.
+
+### New guard, unloading rule and size check
+
+- The guard now reads the exact loaded size from the server (`/api/ps`, in GB of 10^9 bytes, the
+  unit `ollama ps` shows) every second, stops a run above 10.0 GB, and keeps the 9.5 GB check
+  after the first request (the largest size read from the start until the first reply is
+  recorded).
+- Unloading: a local model can be unloaded after every N requests sent (`run --unload-every N`)
+  instead of after each problem. Requests and replies are unchanged. Reload time counts as
+  sending time: the 5 hours are the time the sending command runs, loads and unloads included,
+  less only the time the memory guard keeps it paused.
+- The rule, set before the check: a model's main run starts only if its peak in a size check
+  stays at or below 9.5 GB, so that the run does not stop part-way at 10 GB. The check unloads
+  after every 2 requests. If the peak passes 9.5 GB, the check is repeated once, unloading after
+  every request. If the peak still passes 9.5 GB, the model is not run, under the size rule.
+- Size check of `qwen3.5:9b` (its replies enter no result): the 3 k = 6 pilot problems with the
+  longest `review` contexts of its pilot (`s1006-002`, `s1006-017` and `s1006-022`: 2443, 2163
+  and 2207 tokens of prompt and reply), each through the full 8-request chain of a main run at
+  the 1600 limit.
+  - Unloading after every 2 requests: the size passed 10 GB (10,016,245,499 bytes) after 7 of
+    the 24 replies, and the guard stopped it.
+  - Unloading after every request: all 24 replies, with a peak of 9,636,951,890 bytes (9.64 GB),
+    above 9.5 GB.
+- So `qwen3.5:9b` is not run, under the size rule. Unloading after every request is also how its
+  pilot ran, so the peak comes within single requests, not from requests adding up while the
+  model stays loaded.
+- `results/larger/pilot/sizes.json` records these readings, and the report reads it.
+
+### Claude models
+
+- All four are at the ceiling at every level, so none has a main run and P9 to P11 are not
+  tested on them.
+- 168 pilot calls each, all fresh attempts. Every reply ended on its own (stop reason
+  `end_turn`) with a final answer: none was cut off and none lacked an answer. The tool sent an
+  output maximum of 128000 tokens with every request, for all four models.
+- Thinking at effort `low`, as the tool reports it: used on 168 of 168 calls by
+  `claude-haiku-5-5`, 0 by `claude-sonnet-5-5`, 124 by `claude-opus-5-5` and 75 by
+  `claude-fable-5-2` (93,257, 0, 28,548 and 27,725 thinking tokens in all).
+- Reply length in output tokens, median and largest: 921 and 1801 (`claude-haiku-5-5`), 325
+  and 515 (`claude-sonnet-5-5`), 501 and 856 (`claude-opus-5-5`), 342 and 1376
+  (`claude-fable-5-2`).

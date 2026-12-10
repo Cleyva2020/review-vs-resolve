@@ -38,8 +38,8 @@ def guard_sizes(folder: Path) -> dict:
 
 
 def pilot(folder: Path, model: str) -> dict | None:
-    """What the difficulty and reply-limit rules decided from a model's pilot replies, unless
-    the memory guard stopped the model first."""
+    """What the difficulty and reply-limit rules decided from a model's pilot replies, and
+    whether the memory limits kept the model from running (before or after a decision)."""
     path = transcript_path(folder, model)
     if not path.exists():
         return None
@@ -47,13 +47,13 @@ def pilot(folder: Path, model: str) -> dict | None:
     log, step, decision = walk(
         model, lambda s: outcomes(s, pilot_items(folder, s.level), model, cache)
     )
-    if step:
-        decision += f"; next: k={step.level} {step.phase}"
     size = guard_sizes(folder).get(model)
     if size and size["not_run"]:
-        decision = f"not run: {size['not_run']}"
-    elif size:
-        decision += f"; largest loaded size {size['largest_gb']:.1f} GB"
+        reason = f"not run: {size['not_run']}"
+        decision = reason if step else f"{decision}; {reason}"
+    else:
+        decision += f"; next: k={step.level} {step.phase}" if step else ""
+        decision += f"; largest loaded size {size['largest_gb']:.1f} GB" if size else ""
     return {"steps": log, "decision": decision, "replies": len(cache.records), "size": size}
 
 

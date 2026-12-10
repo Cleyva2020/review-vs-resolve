@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 import urllib.request
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
@@ -191,6 +193,22 @@ def ollama_unload(base_url: str, model: str) -> None:
         pass
 
 
+def unload_every(complete: Completion, every: int, unload: Callable[[], None]) -> Completion:
+    """The same completion function, with the model unloaded after every `every` requests it
+    sends. Requests and replies are unchanged; cached requests are not sent and do not count."""
+    sent, lock = [0], threading.Lock()
+
+    def send(body: dict) -> dict:
+        reply = complete(body)
+        with lock:
+            sent[0] += 1
+            if sent[0] % every == 0:
+                unload()
+        return reply
+
+    return send
+
+
 def command_line() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -228,6 +246,13 @@ def command_line() -> argparse.ArgumentParser:
         "--per-problem",
         action="store_true",
         help="with --send: send one problem at a time, unloading a local model after each",
+    )
+    go.add_argument(
+        "--unload-every",
+        type=int,
+        metavar="N",
+        help="with --send: unload a local model after every N requests sent (with --per-problem, "
+        "instead of after each problem)",
     )
     go.add_argument(
         "--send",
@@ -301,12 +326,17 @@ def main(argv: list[str] | None = None) -> None:
         return
     items = load_items(args.items)[: args.first]
     settings, complete = backend(args)
+    local = isinstance(settings, Settings)
+    if args.unload_every and local and complete is not None:
+        complete = unload_every(
+            complete, args.unload_every, lambda: ollama_unload(args.base_url, args.model)
+        )
     cache = Cache(transcript_path(args.results, args.model))
     if args.per_problem and complete is not None:
         missing = 0
         for item in items:
             missing += run_phases([item], args, settings, complete, cache)
-            if isinstance(settings, Settings):
+            if local and not args.unload_every:
                 ollama_unload(args.base_url, args.model)
     else:
         missing = run_phases(items, args, settings, complete, cache)

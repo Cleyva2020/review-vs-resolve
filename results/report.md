@@ -152,7 +152,7 @@ Pilot: 24 problems per level (k results per problem), one fresh attempt each. A 
 
 | Model | Pilot (right of 24 by level; cut-off replies) | Decision |
 |---|---|---|
-| qwen3.5:9b | k=3: 22 of 24; k=4: 19 of 24; review: 5 cut; k=4 at 1600: 23 of 24; k=6 at 1600: 18 of 24; review: 1 cut | level 6, reply limit 1600; largest loaded size 10.0 GB |
+| qwen3.5:9b | k=3: 22 of 24; k=4: 19 of 24; review: 5 cut; k=4 at 1600: 23 of 24; k=6 at 1600: 18 of 24; review: 1 cut | level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2 |
 | gemma4:12b | no level complete; 1 reply | not run: its loaded size reached 13 GB (limit 10 GB) 36 s into its pilot, after one reply |
 | claude-haiku-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
 | claude-sonnet-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
