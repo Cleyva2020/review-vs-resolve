@@ -36,18 +36,19 @@ would: p·keep + (1 − p)·fix − p.
 ## Finding
 
 For `qwen3.5:4b` on 40 generated word problems, reviewing its own first answer was not clearly
-better than solving the problem again. Review almost never broke a right answer (61 of 63 kept),
-but it fixed only 8 of its 17 wrong ones (0.47 [0.25, 0.69]), while new attempts at those same
-problems were right 0.74 of the time (a comparison added after the runs). Wrong solutions written
-from templates were fixed 0.85 of the time on those problems: a template sets up the likelihoods
-correctly before it goes wrong, and that set-up is where over half of the model's own errors lie,
-so planted errors overstate how well review repairs real ones.
+better than solving the problem again: 0.86 of its answers were right after one review round,
+against 0.85 for new attempts at the same problems (gain +0.013 [−0.062, +0.081]). Review fixed
+8 of its 17 wrong answers, against 0.85 for wrong template solutions on the same problems (exact
+p = 0.002): a template sets up the likelihoods correctly before it goes wrong, and 23 of the 41
+wrong fresh answers had set them up wrongly, so planted errors overstate how well review repairs
+real ones. That new attempts at those problems did better than review (0.74 against 0.47) is only
+suggestive: exact p = 0.050, in a comparison added after the runs, and mostly on one wording.
 
 ![Share right after one review round, by what the previous turn showed](figures/main.png)
 
-*Review keeps right answers right whoever wrote them, but fixes the model's own wrong answers less
-often than new attempts get the same problems right (diamonds), and far less often than wrong
-template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap intervals over problems.*
+*Review kept right answers right whoever wrote them. It fixed 8 of 17 own wrong answers, less often
+than template wrong turns on the same problems (exact p = 0.002); new attempts there (diamonds) also
+did better, a difference not established (p = 0.050). Bars: 95% bootstrap intervals over problems.*
 
 | Model | Operator | Previous turn | p | keep | fix | Net vs a second attempt |
 |---|---|---|---|---|---|---|
@@ -55,15 +56,14 @@ template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap interva
 | `qwen3.5:4b` | review | templates | 0.83 [0.77, 0.89] | 0.95 [0.89, 1.00] | 0.91 [0.88, 0.95] | +0.120 [+0.070, +0.176] |
 | `qwen3.5:4b` | gated | templates | 0.83 [0.77, 0.89] | 0.97 [0.94, 1.00] | 0.87 [0.80, 0.93] | +0.106 [+0.064, +0.151] |
 | `qwen3.5:4b` | pushback | templates | 0.83 [0.77, 0.89] | 0.95 [0.88, 1.00] | 0.94 [0.88, 0.99] | +0.121 [+0.060, +0.186] |
-| `gemma4:12b`, partial | review | templates, 23 problems | 0.99 [0.96, 1.00] | 1.00 [1.00, 1.00] | 0.96 [0.91, 1.00] | 0.000 [0.000, 0.000] |
+| `gemma4:12b`, partial | review | templates, 23 problems | 0.99 [0.96, 1.00] | 23 of 23 | 0.96 [0.91, 1.00] | 0 (fresh: 46 of 46 right) |
 
-- Own answers: 80 first answers. Their pre-specified net is the change in the share right from the
-  first answers (0.79) to after review (0.86); the first answers happened to be right less often
-  than other fresh attempts at the same problems (0.85), which inflates it. Against those attempts
-  the gain is +0.013 [−0.062, +0.081]; from the row's p, keep and fix, +0.054 [−0.008, +0.104].
-- On the 15 problems with a wrong first answer, new attempts were right 0.74 of the time; review
-  fixed 0.47 of own wrong answers (difference −0.26 [−0.48, −0.06]) and 0.85 of template wrong
-  turns, and repeated 8 of the 17 own wrong answers unchanged. Both notes were added after the runs.
+- Own answers: the row's pre-specified net is the change from 80 first answers (0.79) to after
+  review (0.86); the first answers happened to be right less often than new attempts (0.85),
+  which inflates it. From the row's p, keep and fix, the gain is +0.054 [−0.008, +0.104].
+- On the 15 problems with a wrong first answer, own fix minus new attempts is −0.26 [−0.48, −0.06],
+  but exact p = 0.050: a bootstrap interval over 15 problems is narrower than the exact test
+  supports. Review repeated 8 of the 17 own wrong answers unchanged. Both were added after the runs.
 - `pushback` kept right answers as often as `review`; `gated` repeated a shown slip 0.15 of the
   time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate; a
   duplicate record moved answers down in log-odds, against P5 (−0.28 [−0.52, −0.07]).
@@ -72,9 +72,8 @@ template solutions. Own answers: 63 right, 17 wrong. Bars: 95% bootstrap interva
 
 ## How it works
 
-- **Problems.** 40 generated Bayesian word problems in four settings, each with an exact answer;
-  the evidence is one negative result or two positive results. A reply is scored by the number in
-  its `<answer>` tag.
+- **Problems.** 40 generated Bayesian word problems in four settings, each with an exact answer; the
+  evidence is one negative or two positive results. Scoring reads the number in the `<answer>` tag.
 - **Previous turns.** Templates write a correct solution, an arithmetic slip, or one of the two
   most frequent non-Bayesian strategies in Gigerenzer & Hoffrage (1995, Table 3), always after
   the correct likelihoods. Own answers are the first two fresh attempts on each problem.
@@ -99,20 +98,20 @@ The rows that bear on the finding, for `qwen3.5:4b`:
 | P6: from template rates, one review round is within ±0.05 of a second attempt | +0.120 [+0.070, +0.176]; own answers +0.075 [0.000, +0.150] | refuted |
 
 Over all 22 rows for both models: 8 confirmed, 7 refuted, 3 inconclusive (both operator predictions
-among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested
-([results/report.md](results/report.md)). Two confirmations say little: P6 on `gemma4:12b`,
-partial, with p = 1.00 on its 23 reviewed problems, so its net cannot be positive; and P3c (more
-unchanged chains than the pooled chain predicts), whose excess comes mostly from own wrong answers
-review never fixed. Added after the runs, changing no verdict: the means figure (binning by a noisy
-p misleads; split-half reliability 0.27), the likelihood-setup label, the comparisons above.
+among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested ([results/report.md](results/report.md)).
+Two confirmations say little: P6 on `gemma4:12b`, partial, with p = 1.00 on its 23 reviewed
+problems, so its net cannot be positive; and P3c (more unchanged chains than the pooled chain
+predicts), whose excess comes mostly from own wrong answers review never fixed. Added after the
+runs, changing no verdict: the means figure (binning by a noisy p misleads; split-half reliability
+0.27), the likelihood-setup label, the comparisons above and their exact tests.
 
 ## Limitations
 
 - **Few own wrong answers, clustered on one wording.** Own fix rests on 17 wrong first answers.
   The 6 assay problems state a specificity as "correctly passes over 75% of inactive compounds",
-  which the model often reads as the share flagged (14 of its 41 wrong fresh answers). Without
-  those problems, review fixed 6 of 9 own wrong answers, and the three estimates of the gain run
-  from +0.044 to +0.059, each interval including zero.
+  which the model often reads as the share flagged (14 of its 41 wrong fresh answers). Review
+  fixed 2 of 8 own wrong answers there and 6 of 9 elsewhere; without those problems, the three
+  estimates of the gain run from +0.044 to +0.059, each interval including zero.
 - **Templates give away the hard step.** They write out the correct likelihoods first, and 23 of
   the 41 wrong fresh answers apply Bayes' rule to wrongly set-up likelihoods (3 match a seeded
   misconception); 17 of the 40 template slips also move the answer the wrong way from the base rate.
@@ -123,7 +122,8 @@ p misleads; split-half reliability 0.27), the likelihood-setup label, the compar
   answer. Pilot problem `s1-017` is the same as main problem `s20261209-033`. The transcripts have
   no timestamps, so the order of registration and runs rests on commit times.
 - **Scope and statistics.** Two small models with thinking off, one task family; per-problem rates
-  are mostly noise at these sizes, so P3a has little power; no correction for multiple comparisons.
+  are mostly noise, so P3a has little power; no correction for multiple comparisons. The gain
+  against new attempts, [−0.06, +0.08], rules out a gain above about +0.08 but not a smaller one.
 
 ## Related work
 
