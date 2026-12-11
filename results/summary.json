@@ -2415,5 +2415,376 @@
    "problems": 0,
    "verdict": "not tested"
   }
+ },
+ "weak_review": {
+  "no_system": {
+   "conversations": [
+    35,
+    35
+   ],
+   "problems": 32,
+   "p12": {
+    "problems": 32,
+    "right": [
+     32,
+     35
+    ],
+    "other_right": [
+     94,
+     128
+    ],
+    "expected": 26.6667,
+    "p": 0.0157,
+    "verdict": "refuted",
+    "without_cut": {
+     "problems": 32,
+     "right": [
+      32,
+      35
+     ],
+     "other_right": [
+      94,
+      128
+     ],
+     "expected": 26.6667,
+     "p": 0.0157,
+     "verdict": "refuted"
+    },
+    "other_seeds": [
+     {
+      "problems": 32,
+      "right": [
+       32,
+       35
+      ],
+      "other_right": [
+       94,
+       128
+      ],
+      "expected": 26.5333,
+      "p": 0.015
+     },
+     {
+      "problems": 32,
+      "right": [
+       28,
+       35
+      ],
+      "other_right": [
+       94,
+       128
+      ],
+      "expected": 25.8667,
+      "p": 0.4627
+     },
+     {
+      "problems": 32,
+      "right": [
+       30,
+       35
+      ],
+      "other_right": [
+       94,
+       128
+      ],
+      "expected": 25.8667,
+      "p": 0.079
+     }
+    ],
+    "all_replies": {
+     "problems": 32,
+     "right": [
+      122,
+      140
+     ],
+     "other_right": [
+      94,
+      128
+     ],
+     "expected": 111.6667,
+     "p": 0.0011
+    }
+   },
+   "p13": {
+    "same": [
+     14,
+     140
+    ],
+    "share": [
+     0.1,
+     0.0368,
+     0.1786
+    ],
+    "verdict": "refuted",
+    "without_cut": {
+     "same": [
+      14,
+      137
+     ],
+     "share": [
+      0.1022,
+      0.037,
+      0.1825
+     ],
+     "verdict": "refuted"
+    }
+   },
+   "with_arm": {
+    "test": {
+     "problems": 32,
+     "right": [
+      21,
+      35
+     ],
+     "other_right": [
+      94,
+      128
+     ],
+     "expected": 24.0667,
+     "p": 0.2687,
+     "verdict": "inconclusive",
+     "without_cut": {
+      "problems": 32,
+      "right": [
+       21,
+       35
+      ],
+      "other_right": [
+       94,
+       128
+      ],
+      "expected": 24.0667,
+      "p": 0.2687,
+      "verdict": "inconclusive"
+     },
+     "other_seeds": [
+      {
+       "problems": 32,
+       "right": [
+        18,
+        35
+       ],
+       "other_right": [
+        94,
+        128
+       ],
+       "expected": 23.3333,
+       "p": 0.0427
+      },
+      {
+       "problems": 32,
+       "right": [
+        22,
+        35
+       ],
+       "other_right": [
+        94,
+        128
+       ],
+       "expected": 24.1333,
+       "p": 0.4802
+      },
+      {
+       "problems": 32,
+       "right": [
+        18,
+        35
+       ],
+       "other_right": [
+        94,
+        128
+       ],
+       "expected": 23.2,
+       "p": 0.0429
+      }
+     ],
+     "all_replies": {
+      "problems": 32,
+      "right": [
+       79,
+       140
+      ],
+      "other_right": [
+       94,
+       128
+      ],
+      "expected": 88.1667,
+      "p": 0.0191
+     }
+    },
+    "handed_back": {
+     "same": [
+      58,
+      140
+     ],
+     "share": [
+      0.4143,
+      0.2928,
+      0.5321
+     ],
+     "verdict": "confirmed"
+    }
+   },
+   "difference": [
+    0.3071,
+    0.2197,
+    0.3929
+   ],
+   "arms": {
+    "with": {
+     "replies": 140,
+     "right": 79,
+     "cut": 1,
+     "written_mean": 533.4,
+     "written_max": 3000,
+     "read_mean": 582.8
+    },
+    "without": {
+     "replies": 140,
+     "right": 122,
+     "cut": 3,
+     "written_mean": 1350.9,
+     "written_max": 3000,
+     "read_mean": 557.8
+    }
+   }
+  },
+  "error_kind": {
+   "problems": [
+    32,
+    32
+   ],
+   "p14": {
+    "problems": 32,
+    "counts": {
+     "own": [
+      12,
+      35
+     ],
+     "own-kind": [
+      49,
+      128
+     ],
+     "slip": [
+      106,
+      128
+     ]
+    },
+    "rates": {
+     "own": 0.3429,
+     "own-kind": 0.3828,
+     "slip": 0.8281
+    },
+    "gap": 0.4853,
+    "g": [
+     0.0823,
+     -0.5269,
+     0.4046
+    ],
+    "verdict": "confirmed"
+   },
+   "own_kind_only": {
+    "problems": 17,
+    "counts": {
+     "own": [
+      4,
+      19
+     ],
+     "own-kind": [
+      23,
+      68
+     ],
+     "slip": [
+      60,
+      68
+     ]
+    },
+    "rates": {
+     "own": 0.2105,
+     "own-kind": 0.3382,
+     "slip": 0.8824
+    },
+    "gap": 0.6718,
+    "g": [
+     0.1901,
+     -0.346,
+     0.5286
+    ],
+    "verdict": "inconclusive"
+   },
+   "without_cut": {
+    "problems": 30,
+    "counts": {
+     "own": [
+      12,
+      32
+     ],
+     "own-kind": [
+      48,
+      119
+     ],
+     "slip": [
+      100,
+      115
+     ]
+    },
+    "rates": {
+     "own": 0.375,
+     "own-kind": 0.4034,
+     "slip": 0.8696
+    },
+    "gap": 0.4946,
+    "g": [
+     0.0573,
+     -0.5913,
+     0.4048
+    ],
+    "verdict": "confirmed"
+   },
+   "slip_in_range": {
+    "problems": 24,
+    "counts": {
+     "own": [
+      9,
+      27
+     ],
+     "own-kind": [
+      30,
+      96
+     ],
+     "slip": [
+      74,
+      96
+     ]
+    },
+    "rates": {
+     "own": 0.3333,
+     "own-kind": 0.3125,
+     "slip": 0.7708
+    },
+    "gap": 0.4375,
+    "g": [
+     -0.0476,
+     -1.1136,
+     0.3205
+    ],
+    "verdict": "confirmed"
+   },
+   "cut": {
+    "own": 3,
+    "own-kind": 2,
+    "slip": 5
+   },
+   "handed_back": {
+    "own-kind": [
+     76,
+     128
+    ],
+    "slip": [
+     15,
+     128
+    ]
+   }
+  }
  }
 }

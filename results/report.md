@@ -204,3 +204,44 @@ Pilot: 24 problems per level (k results per problem), one fresh attempt each. A 
 | claude-fable-5-2 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
 
 Loaded sizes of the local models are the memory guard's readings of `ollama ps` every 2 s (GB of 10^9 bytes). From 10 GB up it shows whole GB, so a reading of 10.0 covers 9.95 to 10.99 GB.
+
+## Why a review is weak: two tests (PREDICTIONS.md, addendum 6)
+
+### The review without the system message
+
+35 of 35 conversations have all 4 replies in both arms (on 32 problems). Reply limit 3000 tokens in both arms.
+
+**P12: refuted.** Without the system message, the reply with seed index 0 ended right in 32 of 35 conversations, against 26.67 expected if it were right as often as a new attempt at the same problem (exact p = 0.016).
+
+**P13: refuted.** 14 of 140 replies without the system message ended on the wrong first answer's number: 0.10 [0.04, 0.18], against L = 0.3953.
+
+| Arm | replies | right | handed back | cut off | mean tokens written | largest | mean tokens read |
+|---|---|---|---|---|---|---|---|
+| with the system message | 140 | 79 | 58 | 1 | 533.4 | 3000 | 582.8 |
+| without the system message | 140 | 122 | 14 | 3 | 1350.9 | 3000 | 557.8 |
+
+Without minus with, the share of a conversation's replies that are right: 0.307 [0.220, 0.393] (95% bootstrap interval over problems).
+
+With cut-off replies left out: P12 32 of 35 right, against 26.67 expected (exact p = 0.016), refuted; P13 14 of 137 = 0.10 [0.04, 0.18] (refuted).
+
+P12's test on the other seed indices: seed index 1, 32 of 35 right, against 26.53 expected (exact p = 0.015); seed index 2, 28 of 35 right, against 25.87 expected (exact p = 0.46); seed index 3, 30 of 35 right, against 25.87 expected (exact p = 0.079). On all 4 replies at once: 122 of 140 right, against 111.67 expected (exact p = 0.001); this p is too small, because a conversation's replies follow the same first answer and are not independent.
+
+With the system message, the same two figures: seed index 0, 21 of 35 right, against 24.07 expected (exact p = 0.27); 58 of 140 handed back = 0.41 [0.29, 0.53].
+
+### The model's own kind of error in a template
+
+32 of 32 problems have all 4 reviews of both seeded solutions.
+
+| Review after | right | share right | cut off |
+|---|---|---|---|
+| own wrong first answers (second batch) | 12 of 35 | 0.34 | 3 |
+| seeded: the model's own kind of error | 49 of 128 | 0.38 | 2 |
+| seeded: the first batch's planted slip | 106 of 128 | 0.83 | 5 |
+
+**P14: confirmed.** g = (seeded own kind - own) / (seeded planted - own) = 0.08 [-0.53, 0.40] (95% bootstrap interval over 32 problems); seeded planted minus own = 0.49.
+
+With own restricted to the wrong first answers of the model's own kind (19 on 17 problems, 4 fixed): g = 0.19 [-0.35, 0.53]. With cut-off replies left out: g = 0.06 [-0.59, 0.40].
+
+On the 24 problems whose slip solution states no probability above 1 (in the other 8 its P(E) is above 1): slip fixed 0.77, own kind 0.31, own 0.33; g = -0.05 [-1.11, 0.32].
+
+Seeded answers handed back (wrong, within the tolerance): own kind 76 of 128, slip 15 of 128.
