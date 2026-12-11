@@ -213,6 +213,11 @@ will not be run again (PREDICTIONS.md, addendum 3). The Makefile's `send-gemma4-
 which would send them, still exists, but the registration closes that run. Sampling at temperature 0.7
 is not bit-reproducible, so the committed transcripts are the record.
 
+`make recount` recomputes the numbers behind P1 to P17 and the main table from the raw
+transcripts with `scripts/recount.py`, which imports nothing from the package, and exits with an
+error if any differs from `results/summary.json` or the verdicts in `results/report.md`; it does
+not cover loaded model sizes, the first batch's pilot, the figures or the cost tables.
+
 ## Next
 
 - The larger-model test on `qwen3.5:9b`, under a higher memory limit than the one it went over.

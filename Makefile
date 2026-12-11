@@ -14,18 +14,23 @@ MAIN9B = --model qwen3.5:9b --items results/larger/items-k6.json --results resul
 	--phases fresh chains --kf 6 --chain-ops review --chains 2 --rounds 1 --max-tokens 1600
 CLAUDE_MODELS = claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2
 
-.PHONY: test lint reproduce run items send-gemma4-12b send-second-batch send-larger-pilot \
+.PHONY: test lint reproduce recount run items send-gemma4-12b send-second-batch send-larger-pilot \
 	send-claude-pilot send-larger-main send-error-kind send-no-system send-replay send-fresh
 
 lint:
-	$(PY) -m ruff check src tests
-	$(PY) -m ruff format --check src tests
+	$(PY) -m ruff check src tests scripts
+	$(PY) -m ruff format --check src tests scripts
 
 test: lint
 	$(PY) -m pytest
 
 reproduce:
 	$(PY) -m review_vs_resolve.report --results results --figures figures
+
+# Recounts the registered results from the raw transcripts with scripts/recount.py, which shares
+# no code with the package, and compares them with results/summary.json and results/report.md.
+recount:
+	$(PY) scripts/recount.py
 
 items:
 	$(RUN) items --seed 20261209 --n 40 --cells neg-rate neg-spec two-spec --out results/items.json
