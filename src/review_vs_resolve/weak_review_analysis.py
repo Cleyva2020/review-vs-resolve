@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from review_vs_resolve import analysis as stats
-from review_vs_resolve.client import Cache
+from review_vs_resolve.client import Cache, Settings
 from review_vs_resolve.items import Item, misread
 from review_vs_resolve.own_answers import CHAINS, p10_verdict
 from review_vs_resolve.run import load_items, transcript_path
@@ -173,6 +173,62 @@ def new_attempts(trials: list[stats.Trial], ids: set[str]) -> dict[str, list[boo
     return out
 
 
+def token_row(replies: list) -> dict:
+    """Replies (scored replies or trials): how many, right, cut off, and tokens written: mean,
+    median, and mean over the right and over the wrong ones."""
+    tokens = {
+        k: [r.tokens for r in replies if r.tokens is not None and k in ("all", r.right)]
+        for k in ("all", True, False)
+    }
+    mean = lambda xs: round(float(np.mean(xs)), 1) if xs else None  # noqa: E731
+    return {
+        "replies": len(replies),
+        "right": sum(r.right for r in replies),
+        "cut": sum(r.cut for r in replies),
+        "mean": mean(tokens["all"]),
+        "median": float(np.median(tokens["all"])) if tokens["all"] else None,
+        "mean_right": mean(tokens[True]),
+        "mean_wrong": mean(tokens[False]),
+    }
+
+
+def added_after(starts: list[Start], trials: list[stats.Trial], convs: Conversations) -> dict:
+    """Figures added after the results: the second batch's reviews of the wrong first answers
+    against test 1's arm with the system message (by seed index, as if cut at the second batch's
+    reply limit, and by the exact test with the problem as stratum), whether the two sent the
+    same prompt tokens, and the tokens each kind of reply wrote."""
+    reviews = {(t.item, t.sample): t for t in trials if (t.phase, t.round) == ("chain", 1)}
+    keys = [(s.item.item_id, s.chain) for s in starts if (s.item.item_id, s.chain) in convs]
+    first, limit = {k: reviews[k] for k in keys}, Settings(MODEL).max_tokens
+    by_seed = [[convs[k]["with"][s] for k in keys] for s in range(REPLIES["no-system"])]
+    focus: dict[str, list[bool]] = {}
+    for (item, _), t in first.items():
+        focus.setdefault(item, []).append(t.right)
+    new = new_attempts(trials, {item for item, _ in keys})
+    return {
+        "second_batch": [sum(t.right for t in first.values()), len(first)],
+        "by_seed": [sum(r.right for r in rs) for rs in by_seed],
+        "as_if_cut": [sum(r.right and (r.tokens or 0) <= limit for r in rs) for rs in by_seed],
+        "limit": limit,
+        "test": exact_test(focus, outcomes(convs, "with", range(REPLIES["no-system"]))),
+        "same_prompt": sum(all(r.read == first[k].read for r in convs[k]["with"]) for k in keys),
+        "tokens": {
+            "fresh": token_row(
+                [
+                    t
+                    for t in trials
+                    if t.item in new
+                    and t.phase == "fresh"
+                    and t.model == MODEL
+                    and t.sample >= CHAINS
+                ]
+            ),
+            "second_batch": token_row(list(first.values())),
+            **{a: token_row([r for k in keys for r in convs[k][a]]) for a in ARMS},
+        },
+    }
+
+
 def no_system(batch: Path, starts: list[Start], trials: list[stats.Trial]) -> dict | None:
     """Test 1: P12 and P13 on the replies without the system message, the same figures for the
     replies with it, the paired difference, and what each arm's replies cost."""
@@ -199,6 +255,7 @@ def no_system(batch: Path, starts: list[Start], trials: list[stats.Trial]) -> di
         },
         "difference": difference(convs, ids),
         "arms": {a: arm_costs(convs, a) for a in ARMS},
+        "added_after": added_after(starts, trials, convs),
     }
 
 

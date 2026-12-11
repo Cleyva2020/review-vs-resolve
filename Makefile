@@ -15,7 +15,7 @@ MAIN9B = --model qwen3.5:9b --items results/larger/items-k6.json --results resul
 CLAUDE_MODELS = claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2
 
 .PHONY: test lint reproduce run items send-gemma4-12b send-second-batch send-larger-pilot \
-	send-claude-pilot send-larger-main send-error-kind send-no-system
+	send-claude-pilot send-larger-main send-error-kind send-no-system send-replay send-fresh
 
 lint:
 	$(PY) -m ruff check src tests
@@ -51,6 +51,8 @@ run:
 	$(RUN) run $(MAIN9B)
 	$(WEAK) error-kind
 	$(WEAK) no-system
+	$(WEAK) replay
+	$(WEAK) fresh
 
 # Sends the 65 gemma4:12b requests missing from results/transcripts (PREDICTIONS.md, addendum 3)
 # to the Ollama server on localhost, one at a time. The model needs roughly 9 GB of memory: its
@@ -124,3 +126,15 @@ send-error-kind:
 
 send-no-system:
 	$(WEAK) no-system --send --unload-every $(or $(UNLOAD_EVERY),2) $(if $(BASE_URL),--base-url $(BASE_URL))
+
+# The two tests of PREDICTIONS.md, addendum 8, on qwen3.5:4b, in one session of the server, the
+# replay first: 105 requests answered before, each sent again to a freshly loaded model (the
+# second batch's 35 review requests at its reply limit of 1200, and send-no-system's 35 requests
+# with the system message and seed index 0 at limits 1200 and 3000), then 256 fresh attempts at
+# the same 32 problems with and without the system message (limit 3000), the model unloaded
+# after every 2. Same server settings and size limit as addendum 6.
+send-replay:
+	$(WEAK) replay --send --unload-every $(or $(UNLOAD_EVERY),1) $(if $(BASE_URL),--base-url $(BASE_URL))
+
+send-fresh:
+	$(WEAK) fresh --send --unload-every $(or $(UNLOAD_EVERY),2) $(if $(BASE_URL),--base-url $(BASE_URL))

@@ -991,3 +991,161 @@ is the likely outcome for P11. P9 and P10 are the tests this run can decide.
 
 **Done** when the main run is complete, or has been stopped by the 5 hours, the size rule or the
 start window. Nothing is added after that, whatever the results.
+
+## Addendum 8: fresh attempts under the review's conditions, and a replay (`qwen3.5:4b`)
+
+Written on 2026-12-10, before any request of these tests. Everything above this addendum is
+unchanged.
+
+**Why.** Two points about test 1 of addendum 6, found after its results. The report's addendum 6
+section gives them with their figures, under "Added after the results".
+1. P12's reference was not sent under the review's conditions. Test 1's replies without the
+   system message (reply limit 3000) were compared with the second batch's fresh attempts (with
+   the system message, limit 1200, in an earlier session of the model server). That is three
+   differences, not one. The comparison inside test 1 changes one thing: without the system
+   message 122 of 140 replies ended right, with it 79 of 140.
+2. Arm (a) did not repeat the second batch. Its 35 requests are the second batch's review
+   requests apart from the seed and the reply limit, with the same prompt tokens. They ended
+   right 21, 18, 22 and 18 times by seed index, against 12 in the second batch (12 of 35 against
+   18.2 expected, exact p = 0.015, the problem as stratum). Counting arm (a)'s replies over 1200
+   tokens as cut off and wrong still gives 20, 17, 19 and 17. Neither test of addendum 6 can tell
+   why.
+
+Test 3 completes a two-by-two: review or fresh attempt, with or without the system message, all
+at limit 3000. Test 4 sends requests already answered once more, to check whether sessions of the
+model server compute alike. A session here is one run of the server, from its start to its stop.
+
+**Settings shared by both tests.**
+- As addendum 6: the model, its sampling and server settings, the check of the server version
+  and the model's metadata against `results/batch2/models.json`, the start condition (no other
+  model loaded, at least 40% of memory free) and the guard (exact loaded size every second, a
+  stop above 6.0 GB, a pause with the model unloaded under 30% free until 40% is free, and one
+  resume after a size stop that comes once replies exist, unloading after every request).
+- Both tests run in one session, test 4 first: `make send-replay`, then `make send-fresh`. They
+  start after addendum 7's run has ended, or at 01:00 if that run has not started.
+- Test 4 sends each request to a freshly loaded model (`UNLOAD_EVERY=1`). Test 3 unloads the
+  model after every 2 requests, as test 1 did.
+- Sending time is limited to 1 hour for test 4 (expected about 25 minutes) and 3 hours for test 3
+  (expected about 1.5 hours). Loads and unloads count toward it; time the guard keeps a test
+  paused does not.
+- A problem (test 3) or a conversation (test 4) counts only if all of its replies exist.
+- The code (`weak_review.py`, extended; `fresh_review_analysis.py`; `fresh_review_report.py`)
+  and its tests are committed with this addendum, before any reply is scored. The report gets one
+  section for both tests.
+
+### Test 3: fresh attempts under the review's conditions
+
+- Problems: test 1's 32, those with a wrong first answer among the second batch's fresh attempts
+  0 and 1.
+- Two arms, with 4 fresh attempts per problem in each:
+  - (a) the second batch's fresh request, the system message and the problem;
+  - (b) the same request without the system message.
+- Both arms use the same 4 new seeds, `seed_for(problem, "fresh", s)` for s = 0 to 3. They are
+  not the second batch's fresh-attempt seeds, so arm (a) is a new draw, not a repeat. That is 256
+  requests, sent one problem at a time.
+- Reply limit 3000 tokens; every other setting as in test 1. Results in `results/batch2/fresh/`.
+
+**One method for P15 to P17.** For each problem, the share of replies that are right in each of
+four arms:
+- review with and review without: test 1's arms (a) and (b). A problem with two conversations
+  gets the mean of its two conversations' shares, each over 4 replies, so every problem counts
+  once;
+- fresh with and fresh without: test 3's arms (a) and (b), each over 4 replies.
+
+Each prediction is the mean over the 32 problems of a per-problem difference of these shares,
+with a 95% bootstrap interval over problems (2000 resamples, seed 0). A cut-off reply counts as
+wrong.
+
+**P15 (registered). The system message costs a review more than it costs a fresh attempt.**
+I = (review without - review with) - (fresh without - fresh with). Confirmed if the interval lies
+above 0; Refuted if it lies below 0; Inconclusive otherwise. Expected: Confirmed, about +0.2 (the
+review +0.29 by this method, fresh attempts about +0.08).
+
+**P16 (registered). With the system message, a review is right less often than a fresh
+attempt.** Review with - fresh with. Confirmed if the interval lies below 0; Refuted if it lies
+above 0; Inconclusive otherwise. Expected: Confirmed, about -0.13 by this method (review with
+0.60; the second batch's fresh attempts 2 to 5 on the same problems 0.73).
+
+**P17 (registered). Without the system message, a review of a wrong answer is right more often
+than a fresh attempt.** Review without - fresh without. Confirmed if the interval lies above 0;
+Refuted if it lies below 0; Inconclusive otherwise. Expected: Inconclusive, the review ahead by
+less than 0.10 (review without 0.89; fresh attempts without the system message right about 0.80
+of the time).
+
+**Power, stated before the run.** A simulation keeps test 1's replies and draws test 3's, per
+problem, at the second batch's fresh-attempt rates (lightly shrunk), shifted on the log-odds
+scale for arm (b) to a chosen mean (500 runs).
+- If fresh attempts without the system message are right 0.80 of the time, P15 is Confirmed in
+  96% of runs, P16 in about 40% and P17 in 49%.
+- At 0.87, P15 is Confirmed in 67% of runs, P16 in about 40% and P17 in 1%.
+- So Inconclusive is the likelier verdict for P16, whatever the fresh attempts without the
+  system message do.
+
+**Reported beside them, with no verdict.**
+- For each arm: right replies, cut-off replies, mean and median tokens written, mean tokens read,
+  and right replies per 1,000 tokens written.
+- The three contrasts with cut-off replies left out. A conversation's share is then over its
+  replies that were not cut off. A problem with no such reply in an arm is left out of the
+  contrasts that use that arm.
+- P16's and P17's comparisons by the stratified exact test at seed index 0, the form of P8 and
+  P12: test 1's reply with seed index 0 in each conversation against test 3's 4 fresh attempts
+  in the same arm, the problem as stratum.
+- Within one session each: fresh without - fresh with (test 3), and review without - review with
+  (test 1).
+- Fresh attempts with the system message here against the second batch's fresh attempts 2 to 5
+  on the same problems: both counts, and the mean per-problem difference with its interval, if
+  the reading rule below allows the comparison.
+
+### Test 4: a replay
+
+A check of the runs, with a reading rule and no prediction about the model. 105 requests in three
+parts, one conversation at a time, each request sent to a freshly loaded model:
+- (i) the second batch's 35 review requests, exactly as first sent (same seed, limit 1200);
+- (ii) test 1's 35 arm (a) requests with seed index 0, with limit 1200 in place of 3000;
+- (iii) the same 35 requests exactly as test 1 sent them (limit 3000).
+
+They are stored in `results/batch2/replay/`, apart from the transcripts that already hold these
+requests, so that they are really sent.
+
+**Reported.**
+- Parts (i) and (iii): how many replies are identical to the stored ones, character for
+  character. For those that differ, where they first differ, in characters and in tokens
+  estimated from the stored reply's characters per token. How many end right, beside how many
+  ended right before.
+- Part (ii): how many replies agree, up to the end of the shorter one, with test 1's stored
+  replies and with part (iii)'s, with the same positions; how many end right.
+
+**Why part (iii), and why a freshly loaded model.** Part (ii) alone cannot separate the reply
+limit from the session. Part (ii) against part (iii) compares the two limits within one session,
+and part (iii) against test 1 compares two sessions at one limit. Test 1 sent each of these 35
+requests right after the model was unloaded, so parts (ii) and (iii) repeat its state. The
+second batch sent each review after that problem's fresh attempts, where the runner could reuse
+part of the prompt from its cache. A replay could repeat that only by sending those attempts
+again. If the runner's results depend on its cache, part (i) can differ for that reason alone.
+
+**Reading rule, written now.** A part reproduces if at least 32 of its 35 replies agree: parts
+(i) and (iii) character for character, part (ii) with part (iii) up to the end of the shorter
+reply.
+1. The reply limit. If part (ii) reproduces, the limit does not change what is sampled. If it
+   does not, the limit changes what is sampled: the report says so and compares only arms with
+   equal limits. Part (ii) against test 1's replies is reported but not read, because it mixes
+   the limit and the session.
+2. Test 1's and test 3's sessions. If part (iii) reproduces, they compute alike, and P15 to P17
+   are decided as registered. If it does not, P15 to P17 are not decided.
+   - The report then says so in its first lines and gives only figures from within one session.
+   - Deciding them would need test 1's two arms (280 requests) and test 3's two (256) sent again
+     in one session. Whether they are is decided after the report.
+3. The second batch's session. If part (i) reproduces, the sessions behave alike and the second
+   batch's 12 of 35 is its seed set's draw. The with-system review rate is then reported pooled
+   over the five seed sets, if the limit does not change what is sampled. If fewer than 32 are
+   identical, the second batch's replies are not pooled with, or compared to, later sessions'
+   replies, and the report says so in its first lines:
+   - with at least 17 right, the 12 of 35 does not recur. That does not show that the sessions
+     differ: if nothing differs but the runner's cache, a new draw of these requests is expected
+     to be right about 18 times (test 1's arm (a) counted as if cut off at 1200: 73 of 140);
+   - with fewer than 17 right, the replies are not reproducible token for token but agree in
+     outcome.
+
+**Done** when both tests are complete and reported, or have been stopped by their time limits or
+the size rule. This closes the 4b model's part of the question. Nothing more is run on it after
+this, whatever the results, apart from the sending named in rule 2 if it is decided.

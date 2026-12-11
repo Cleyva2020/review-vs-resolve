@@ -245,3 +245,18 @@ With own restricted to the wrong first answers of the model's own kind (19 on 17
 On the 24 problems whose slip solution states no probability above 1 (in the other 8 its P(E) is above 1): slip fixed 0.77, own kind 0.31, own 0.33; g = -0.05 [-1.11, 0.32].
 
 Seeded answers handed back (wrong, within the tolerance): own kind 76 of 128, slip 15 of 128.
+
+### Added after the results
+
+Two points about test 1, written after its results. They change none of the verdicts above; addendum 8 tests them.
+
+P12's reference differs from the review it is compared with in three ways, not one: the second batch's fresh attempts kept the system message, had a reply limit of 1200 tokens, and were sent in another session of the model server. The comparison that changes one thing is the one inside test 1: without the system message 122 of 140 replies ended right, with it 79 of 140.
+
+Arm (a) did not repeat the second batch. Its requests differ from the second batch's review requests only in the seed and the reply limit, and the prompt token counts are the same in 35 of 35 conversations. The second batch's replies ended right in 12 of 35 conversations; arm (a)'s ended right in 21, 18, 22 and 18 of 35 by seed index, and in 20, 17, 19 and 17 counting each reply longer than 1200 tokens as cut off and wrong. Against arm (a)'s 140 replies, the second batch's 35 are 12 of 35 right, against 18.20 expected (exact p = 0.015), by the stratified exact test with the problem as stratum.
+
+| Replies | number | right | cut off | mean tokens written | median | mean, right | mean, wrong |
+|---|---|---|---|---|---|---|---|
+| fresh attempts 2 to 5 of the second batch, same problems | 128 | 94 | 0 | 410.7 | 397 | 411.7 | 408.0 |
+| the second batch's reviews of the wrong first answers | 35 | 12 | 3 | 417.3 | 330 | 436.0 | 407.6 |
+| test 1, with the system message | 140 | 79 | 1 | 533.4 | 444 | 655.2 | 375.8 |
+| test 1, without the system message | 140 | 122 | 3 | 1350.9 | 1224 | 1333.3 | 1470.4 |

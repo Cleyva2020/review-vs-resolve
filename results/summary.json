@@ -2647,6 +2647,77 @@
      "written_max": 3000,
      "read_mean": 557.8
     }
+   },
+   "added_after": {
+    "second_batch": [
+     12,
+     35
+    ],
+    "by_seed": [
+     21,
+     18,
+     22,
+     18
+    ],
+    "as_if_cut": [
+     20,
+     17,
+     19,
+     17
+    ],
+    "limit": 1200,
+    "test": {
+     "problems": 32,
+     "right": [
+      12,
+      35
+     ],
+     "other_right": [
+      79,
+      140
+     ],
+     "expected": 18.2,
+     "p": 0.0148
+    },
+    "same_prompt": 35,
+    "tokens": {
+     "fresh": {
+      "replies": 128,
+      "right": 94,
+      "cut": 0,
+      "mean": 410.7,
+      "median": 397.0,
+      "mean_right": 411.7,
+      "mean_wrong": 408.0
+     },
+     "second_batch": {
+      "replies": 35,
+      "right": 12,
+      "cut": 3,
+      "mean": 417.3,
+      "median": 330.0,
+      "mean_right": 436.0,
+      "mean_wrong": 407.6
+     },
+     "with": {
+      "replies": 140,
+      "right": 79,
+      "cut": 1,
+      "mean": 533.4,
+      "median": 444.0,
+      "mean_right": 655.2,
+      "mean_wrong": 375.8
+     },
+     "without": {
+      "replies": 140,
+      "right": 122,
+      "cut": 3,
+      "mean": 1350.9,
+      "median": 1224.0,
+      "mean_right": 1333.3,
+      "mean_wrong": 1470.4
+     }
+    }
    }
   },
   "error_kind": {

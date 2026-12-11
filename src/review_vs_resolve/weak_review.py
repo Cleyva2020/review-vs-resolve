@@ -1,16 +1,24 @@
-"""Two tests of why a `review` round fixes so few of the model's own wrong answers (PREDICTIONS.md,
-addendum 6), both on the second batch of qwen3.5:4b:
+"""Tests of why a `review` round fixes so few of the model's own wrong answers, all on the second
+batch of qwen3.5:4b. Addendum 6 of PREDICTIONS.md:
 
 - `no-system`: the second batch's review request after each wrong first answer, sent again with
   and without the system message, four replies each;
 - `error-kind`: worked solutions in the first batch's template that carry the model's own most
   common set-up error or the first batch's planted slip, each reviewed four times.
 
+Addendum 8:
+
+- `fresh`: four fresh attempts at each of the same problems with and without the system message,
+  at the reply limit of `no-system`;
+- `replay`: requests already answered, sent again: the second batch's 35 review requests, and
+  `no-system`'s requests with the system message and seed index 0 at reply limits 1200 and 3000.
+
 Without --send nothing is sent: the requests are built from the committed files and the ones
 missing from the transcripts are counted, with no server needed.
 
     python -m review_vs_resolve.weak_review no-system
     python -m review_vs_resolve.weak_review error-kind --send --unload-every 2
+    python -m review_vs_resolve.weak_review replay --send --unload-every 1
 """
 
 from __future__ import annotations
@@ -44,8 +52,10 @@ from review_vs_resolve.run import (
 from review_vs_resolve.scoring import outcome, parse_answer
 
 MODEL = "qwen3.5:4b"
-LIMITS = {"no-system": 3000, "error-kind": 1200}  # reply limits
-REPLIES = {"no-system": 4, "error-kind": 4}  # per arm of a conversation; per seeded solution
+LIMITS = {"no-system": 3000, "error-kind": 1200, "fresh": 3000}  # reply limits
+REPLIES = {"no-system": 4, "error-kind": 4, "fresh": 4}  # per arm or seeded solution
+REPLAY = {"i": 1200, "ii": 1200, "iii": 3000}  # the replay's three parts and their reply limits
+TESTS = (*LIMITS, "replay")
 ARMS = ("with", "without")  # the system message
 STATES = ("own-kind", "slip")  # the seeded worked solutions
 MIN_GAP = Fraction(3, 100)  # a seeded answer's least distance from the right answer
@@ -149,18 +159,58 @@ def error_kind_jobs(item: Item, settings: Settings) -> list[Job]:
     return jobs
 
 
+def start_problems(starts: list[Start]) -> list[Item]:
+    """The problems with a wrong first answer, in file order."""
+    return list({s.item.item_id: s.item for s in starts}.values())
+
+
+def fresh_attempt_jobs(item: Item, settings: Settings) -> list[Job]:
+    """One problem's eight fresh attempts: the second batch's fresh request with and without the
+    system message, four times each, with the same four new seeds in both."""
+    messages, iid = prompts.fresh_conversation(item), item.item_id
+    jobs = []
+    for arm, sent in zip(ARMS, (messages, messages[1:]), strict=True):
+        for s in range(REPLIES["fresh"]):
+            meta = {"phase": "fresh", "item": iid, "arm": arm, "sample": s}
+            jobs.append((request_body(settings, sent, seed_for(iid, "fresh", s)), meta))
+    return jobs
+
+
+def replay_jobs(start: Start) -> list[Job]:
+    """One conversation's three replayed requests: (i) the second batch's review request as it
+    was sent; (ii) no-system's request with the system message and seed index 0, at the second
+    batch's reply limit; (iii) the same request as no-system sent it."""
+    messages, iid, c = review_messages(start.item, start.first), start.item.item_id, start.chain
+    seeds = {
+        "i": seed_for(iid, "chain", OP, c, 1),
+        "ii": seed_for(iid, "no-system", c, 0),
+        "iii": seed_for(iid, "no-system", c, 0),
+    }
+    jobs = []
+    for part, limit in REPLAY.items():
+        meta = {"phase": "replay", "item": iid, "chain": c, "arm": part, "sample": 0}
+        body = request_body(Settings(MODEL, max_tokens=limit), messages, seeds[part])
+        jobs.append((body, meta))
+    return jobs
+
+
 def groups(test: str, batch: Path) -> list[list[Job]]:
-    """A test's requests in the order they are sent: one conversation (no-system) or one problem
-    (error-kind) at a time."""
-    settings, starts = Settings(MODEL, max_tokens=LIMITS[test]), wrong_starts(batch)
+    """A test's requests in the order they are sent: one conversation (no-system, replay) or one
+    problem (error-kind, fresh) at a time."""
+    starts = wrong_starts(batch)
+    if test == "replay":
+        return [replay_jobs(s) for s in starts]
+    settings = Settings(MODEL, max_tokens=LIMITS[test])
     if test == "no-system":
         return [no_system_jobs(s, settings) for s in starts]
+    if test == "fresh":
+        return [fresh_attempt_jobs(item, settings) for item in start_problems(starts)]
     return [error_kind_jobs(item, settings) for item in kind_problems(starts)]
 
 
 def command_line() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("test", choices=tuple(LIMITS))
+    parser.add_argument("test", choices=TESTS)
     parser.add_argument("--batch", type=Path, default=Path("results/batch2"))
     parser.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
     parser.add_argument("--unload-every", type=int, metavar="N", help="with --send")

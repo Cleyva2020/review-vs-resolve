@@ -8,7 +8,9 @@ the pre-registered criteria, tables.py writes the report and figures.py draws th
 second_batch.py adds the second batch (results/batch2) at the end of the summary and report,
 larger.py the larger-model test (results/larger) after it, and weak_review_analysis.py and
 weak_review_report.py the two tests of why a review is weak (results/batch2/no-system and
-results/batch2/error-kind) after that.
+results/batch2/error-kind) after that, and fresh_review_analysis.py and fresh_review_report.py
+the fresh attempts under the review's conditions and the replay (results/batch2/fresh and
+results/batch2/replay) last.
 """
 
 from __future__ import annotations
@@ -20,7 +22,13 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 
-from review_vs_resolve import larger, weak_review_analysis, weak_review_report
+from review_vs_resolve import (
+    fresh_review_analysis,
+    fresh_review_report,
+    larger,
+    weak_review_analysis,
+    weak_review_report,
+)
 from review_vs_resolve.figures import figure_main, figure_rounds
 from review_vs_resolve.second_batch import second_batch, section
 from review_vs_resolve.summary import summarize
@@ -52,11 +60,13 @@ def main(argv: list[str] | None = None) -> None:
         summary["larger"] = bigger
     if weak := weak_review_analysis.weak_review(args.results):
         summary["weak_review"] = weak
+    if fresh := fresh_review_analysis.fresh_review(args.results):
+        summary["fresh_review"] = fresh
     args.figures.mkdir(parents=True, exist_ok=True)
     text = json.dumps(plain_json(summary), indent=1, allow_nan=False)
     (args.results / "summary.json").write_text(text + "\n")
     report = tables(summary) + section(summary) + larger.section(summary)
-    report += weak_review_report.section(summary)
+    report += weak_review_report.section(summary) + fresh_review_report.section(summary)
     (args.results / "report.md").write_text(report)
     figure_main(summary, args.figures / "main.png")
     figure_rounds(summary, args.figures / "rounds.png")

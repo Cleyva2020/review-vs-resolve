@@ -135,6 +135,59 @@ def error_kind_lines(s: dict) -> list[str]:
     ]
 
 
+def whole(x: float | None) -> str:
+    return "n/a" if x is None else f"{x:.0f}"
+
+
+TOKEN_ROWS = {
+    "fresh": "fresh attempts 2 to 5 of the second batch, same problems",
+    "second_batch": "the second batch's reviews of the wrong first answers",
+    "with": "test 1, with the system message",
+    "without": "test 1, without the system message",
+}
+
+
+def added_after_lines(s: dict) -> list[str]:
+    """Two points written after the results, with their figures (PREDICTIONS.md, addendum 8)."""
+    a, arms = s["added_after"], s["arms"]
+    seeds = ", ".join(map(str, a["by_seed"][:-1])) + f" and {a['by_seed'][-1]}"
+    cut = ", ".join(map(str, a["as_if_cut"][:-1])) + f" and {a['as_if_cut'][-1]}"
+    n, k = a["second_batch"][1], len(a["by_seed"])
+    lines = [
+        "",
+        "### Added after the results",
+        "",
+        "Two points about test 1, written after its results. They change none of the verdicts "
+        "above; addendum 8 tests them.",
+        "",
+        "P12's reference differs from the review it is compared with in three ways, not one: the "
+        "second batch's fresh attempts kept the system message, had a reply limit of "
+        f"{a['limit']} tokens, and were sent in another session of the model server. The "
+        "comparison that changes one thing is the one inside test 1: without the system message "
+        f"{arms['without']['right']} of {arms['without']['replies']} replies ended right, with "
+        f"it {arms['with']['right']} of {arms['with']['replies']}.",
+        "",
+        "Arm (a) did not repeat the second batch. Its requests differ from the second batch's "
+        "review requests only in the seed and the reply limit, and the prompt token counts are "
+        f"the same in {a['same_prompt']} of {n} conversations. The second batch's replies ended "
+        f"right in {a['second_batch'][0]} of {n} conversations; arm (a)'s ended right in {seeds} "
+        f"of {n} by seed index, and in {cut} counting each reply longer than {a['limit']} tokens "
+        f"as cut off and wrong. Against arm (a)'s {k * n} replies, the second batch's {n} are "
+        f"{exact_text(a['test'])}, by the stratified exact test with the problem as stratum.",
+        "",
+        "| Replies | number | right | cut off | mean tokens written | median | mean, right | "
+        "mean, wrong |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for key, name in TOKEN_ROWS.items():
+        r = a["tokens"][key]
+        lines.append(
+            f"| {name} | {r['replies']} | {r['right']} | {r['cut']} | {r['mean']} | "
+            f"{whole(r['median'])} | {r['mean_right']} | {r['mean_wrong']} |"
+        )
+    return lines
+
+
 def section(summary: dict) -> str:
     """The report section on addendum 6; empty while neither test has replies."""
     if not (s := summary.get("weak_review")):
@@ -144,4 +197,6 @@ def section(summary: dict) -> str:
         lines += no_system_lines(s["no_system"])
     if "error_kind" in s:
         lines += error_kind_lines(s["error_kind"])
+    if "added_after" in s.get("no_system", {}):
+        lines += added_after_lines(s["no_system"])
     return "\n".join(lines) + "\n"
