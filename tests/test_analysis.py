@@ -81,6 +81,13 @@ def test_dispersion_test_is_calibrated_under_the_binomial_null():
     assert dispersion_test(real, n_perm=200)[1] < 0.01
 
 
+def test_dispersion_test_counts_exact_ties_as_extreme():
+    # Only the first stratum varies, so every shuffle keeps the items' totals and ties the
+    # observed variance exactly; in floating point the item order decides some of these ties.
+    rows = [np.array([float(i >= 2), 1.0, 1.0]) for i in range(4)]
+    assert dispersion_test(rows, n_perm=200, strata=3) == pytest.approx((1 / 36, 1.0))
+
+
 def test_one_stratum_is_fishers_exact_test():
     # Fisher's tea-tasting table: 4 of 8 cups had the milk poured first, and all 4 cups picked
     # as milk-first were. P(4 of 4) = 1 / C(8, 4) = 1/70, and the two-sided p is 2/70.

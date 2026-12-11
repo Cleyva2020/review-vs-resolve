@@ -11,7 +11,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import combinations
-from math import comb
+from math import comb, lcm
 from pathlib import Path
 
 import numpy as np
@@ -164,22 +164,29 @@ def dispersion_test(
     block per seeded state). Shuffling each block across items keeps every item's number of
     trials and every state's rate, but removes any real difference between items, so the
     shuffled variances show what binomial noise alone produces.
+
+    Shuffles often give exactly the observed variance. The variances are compared in integers,
+    scaled by (number of items * lcm of item sizes)^2, so that every tie counts as at least as
+    spread.
     """
     rng = np.random.default_rng(seed)
     rows = [np.asarray(o, float) for o in outcomes if len(o)]
     blocks = [np.split(r, strata) for r in rows]
     flat = [np.concatenate([b[s] for b in blocks]) for s in range(strata)]
     cuts = [np.cumsum([len(b[s]) for b in blocks])[:-1] for s in range(strata)]
+    sizes = [len(r) for r in rows]
+    scale = lcm(*sizes)
 
-    def variance(parts: list[np.ndarray]) -> float:
+    def spread(parts: list[np.ndarray]) -> int:
         per_stratum = [np.split(x, c) for x, c in zip(parts, cuts, strict=True)]
-        return float(
-            np.var([np.mean(np.concatenate(item)) for item in zip(*per_stratum, strict=True)])
-        )
+        wins = [int(sum(b.sum() for b in item)) for item in zip(*per_stratum, strict=True)]
+        a = [w * (scale // n) for w, n in zip(wins, sizes, strict=True)]
+        return len(a) * sum(x * x for x in a) - sum(a) ** 2
 
-    observed = variance(flat)
-    null = np.array([variance([rng.permutation(x) for x in flat]) for _ in range(n_perm)])
-    return observed, float((1 + np.sum(null >= observed)) / (n_perm + 1))
+    observed = spread(flat)
+    null = np.array([spread([rng.permutation(x) for x in flat]) for _ in range(n_perm)])
+    variance = observed / (len(rows) * scale) ** 2
+    return variance, float((1 + np.sum(null >= observed)) / (n_perm + 1))
 
 
 def exact_stratified_test(strata: list[tuple[int, int, int, int]]) -> tuple[int, float, float]:

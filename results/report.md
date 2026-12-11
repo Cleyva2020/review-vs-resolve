@@ -38,7 +38,7 @@ gemma4:12b, review: 9 of the 23 template slips it saw move the answer from the b
 | P1 keep side > fix side | qwen3.5:4b | +0.097 vs +0.023 | confirmed |
 | P2a fix(slip) - p within +-0.10 | qwen3.5:4b | 0.01 [-0.09, 0.10] | confirmed |
 | P2b fix(misconception) - p <= -0.15 | qwen3.5:4b | 0.12 [0.06, 0.18] | refuted |
-| P3a items differ (permutation p) | qwen3.5:4b | keep 0.052, fix 0.293 | refuted |
+| P3a items differ (permutation p) | qwen3.5:4b | keep 0.068, fix 0.386 | refuted |
 | P4a pushback keep - review keep <= -0.10 | qwen3.5:4b | 0.00 [-0.04, 0.04] | inconclusive |
 | P4b gated: keep +0.03, fix -0.05 vs review | qwen3.5:4b | keep 0.025 [0.000, 0.075]; fix -0.046 [-0.096, 0.004] | inconclusive |
 | P5 irrelevant: >= 10% of answers change | qwen3.5:4b | 0.72 [0.57, 0.85] | confirmed |
@@ -50,7 +50,7 @@ gemma4:12b, review: 9 of the 23 template slips it saw move the answer from the b
 | P1 keep side > fix side | gemma4:12b | +0.000 vs +0.000 | untestable (ceiling) |
 | P2a fix(slip) - p within +-0.10 | gemma4:12b | -0.13 [-0.26, 0.00] | inconclusive |
 | P2b fix(misconception) - p <= -0.15 | gemma4:12b | 0.00 [0.00, 0.00] | refuted |
-| P3a items differ (permutation p) | gemma4:12b | keep n/a (one sample per item), fix 0.674 | refuted |
+| P3a items differ (permutation p) | gemma4:12b | keep n/a (one sample per item), fix 1.000 | refuted |
 | P6 net effect of review within +-0.05 | gemma4:12b | 0.000 [0.000, 0.000] (p = 1.00 on the 23 reviewed problems, so the net cannot exceed 0.00) | confirmed |
 | P2c misconception match vs fix | all | joint qwen3.5:4b: 0.05 of own wrong answers, fixed 0.95; joint gemma4:12b: 0.00 of own wrong answers, fixed 1.00; fisherian qwen3.5:4b: 0.02 of own wrong answers, fixed 0.95; fisherian gemma4:12b: 0.00 of own wrong answers, fixed 1.00 | descriptive |
 | P4c restart closer to p than review | all | restart was not run | not tested |

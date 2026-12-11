@@ -187,6 +187,8 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 - **Scope and statistics.** Two small models with thinking off, one task family; per-problem rates
   are mostly noise, so P3a has little power; no correction for multiple comparisons. The gain
   against new attempts, [−0.06, +0.08], rules out a gain above about +0.08 but not a smaller one.
+  The permutation p-values behind P3a now count shuffles that tie the observed variance as at
+  least as spread (corrected 2026-12-11; they rose slightly, and P3a stays refuted).
 
 ## Related work
 

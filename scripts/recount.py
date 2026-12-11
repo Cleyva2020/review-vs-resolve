@@ -16,11 +16,8 @@ a choice open:
 - Bootstrap intervals (2000 resamples, seed 0) and permutation p-values (1000 shuffles, seed 0)
   draw from numpy's default generator in the package's order, so that they can match to the
   last digit; a different stream would move them by Monte Carlo error only.
-- Shuffled outcomes often give exactly the observed between-item variance. The package compares
-  the two variances in floating point, where rounding counts some of these ties as smaller;
-  the compared p follows it, and the p that counts every tie as at least as spread is printed
-  beside it for information. Ties make the reported p-values smaller, but neither choice
-  changes a verdict.
+- Shuffled outcomes often give exactly the observed between-item variance. Variances are
+  compared in exact rational arithmetic, so every tie counts as at least as spread.
 - Exact tests convolve hypergeometric counts in integers, as registered; the two-sided p is twice
   the smaller tail.
 - The replay's position of first difference in tokens is estimated from the stored reply's
@@ -345,13 +342,10 @@ def share_verdict(share: list[float]) -> str:
     return "confirmed" if share[0] >= L else "refuted" if share[2] < L else "inconclusive"
 
 
-def dispersion_p(rows: list[list[float]], strata: int = 1) -> tuple[float, float]:
+def dispersion_p(rows: list[list[float]], strata: int = 1) -> float:
     """Between-item variance of per-item rates against shuffles of outcomes across items within
-    each stratum (rows hold `strata` equal blocks); p counts shuffles at least as spread.
-
-    Shuffles often tie with the observed variance exactly. Returns p with variances compared in
-    floating point, each item's mean taken over its outcomes in stratum order (the package's
-    convention, where rounding decides some ties), and p with ties decided exactly."""
+    each stratum (rows hold `strata` equal blocks); p counts shuffles at least as spread, with
+    ties decided exactly."""
     rows = [r for r in rows if len(r)]
     sizes = [len(r) // strata for r in rows]
     flat = [
@@ -360,18 +354,17 @@ def dispersion_p(rows: list[list[float]], strata: int = 1) -> tuple[float, float
     ]
     starts = np.cumsum([0, *sizes])
 
-    def spread(parts: list[np.ndarray]) -> tuple[float, Fraction]:
+    def spread(parts: list[np.ndarray]) -> Fraction:
         pieces = [np.split(p, starts[1:-1]) for p in parts]
-        means = [np.mean(np.concatenate(item)) for item in zip(*pieces, strict=True)]
         wins = [int(sum(x.sum() for x in item)) for item in zip(*pieces, strict=True)]
         exact = [Fraction(w, strata * k) for w, k in zip(wins, sizes, strict=True)]
         centre = sum(exact) / len(exact)
-        return float(np.var(means)), sum((m - centre) ** 2 for m in exact) / len(exact)
+        return sum((m - centre) ** 2 for m in exact) / len(exact)
 
     rng = np.random.default_rng(0)
     observed = spread(flat)
     shuffled = [spread([x[rng.permutation(len(x))] for x in flat]) for _ in range(SHUFFLES)]
-    return tuple((1 + sum(v[k] >= observed[k] for v in shuffled)) / (SHUFFLES + 1) for k in (0, 1))
+    return (1 + sum(v >= observed for v in shuffled)) / (SHUFFLES + 1)
 
 
 def shrink(successes: np.ndarray, trials: np.ndarray) -> np.ndarray:
@@ -633,7 +626,7 @@ class Checks:
             cells = [c.strip() for c in line.strip("|").split("|")]
             if len(cells) == 4 and re.match(r"P\d", cells[0]):
                 self.verdicts[cells[0], cells[1]] = cells[3]
-        self.rows: list[tuple[str, Any, Any, bool, str]] = []
+        self.rows: list[tuple[str, Any, Any, bool]] = []
         self.recounted: dict = {}
 
     def at(self, *path: str) -> Any:
@@ -642,19 +635,17 @@ class Checks:
             node = node[key]
         return node
 
-    def value(self, name: str, mine: Any, reported: Any, digits: int = 4, note: str = "") -> None:
-        self.rows.append((name, mine, reported, matches(mine, reported, digits), note))
+    def value(self, name: str, mine: Any, reported: Any, digits: int = 4) -> None:
+        self.rows.append((name, mine, reported, matches(mine, reported, digits)))
 
-    def add(
-        self, name: str, mine: Any, path: tuple[str, ...], digits: int = 4, note: str = ""
-    ) -> None:
+    def add(self, name: str, mine: Any, path: tuple[str, ...], digits: int = 4) -> None:
         """Compare with the value at `path` in summary.json, and keep the recounted value there
         for the verdicts."""
         node = self.recounted
         for key in path[:-1]:
             node = node.setdefault(key, {})
         node[path[-1]] = mine
-        self.value(name, mine, self.at(*path), digits, note)
+        self.value(name, mine, self.at(*path), digits)
 
     def mine(self, *path: str) -> Any:
         node = self.recounted
@@ -785,13 +776,11 @@ def first_batch(checks: Checks, results: Path) -> None:
 
 
 def permutation(checks: Checks, name: str, rows: list, strata: int, path: tuple) -> None:
-    """A permutation p (None without rows), with the p that decides ties exactly beside it."""
+    """A permutation p, or None without rows."""
     if not rows:
         checks.add(f"{name} permutation p", None, path)
         return
-    rounded, exact = dispersion_p(rows, strata)
-    note = f"ties decided exactly: {exact:.4f}" if exact != rounded else ""
-    checks.add(f"{name} permutation p", rounded, path, 6, note)
+    checks.add(f"{name} permutation p", dispersion_p(rows, strata), path, 6)
 
 
 def probes(checks: Checks, mine: list[Reply], problems: dict, ids: list[str], model: str) -> None:
@@ -1726,14 +1715,12 @@ def main() -> int:
     decide = replay(checks, results, batch2, starts)
     two_by_two(checks, results, batch2, starts, decide)
     mismatches = 0
-    for name, mine, reported, ok, note in checks.rows:
+    for name, mine, reported, ok in checks.rows:
         mismatches += not ok
         verdict = "ok" if ok else "MISMATCH"
         print(f"{name[:58]:<58} {show(mine)[:36]:<36} {show(reported)[:36]:<36} {verdict}")
         if not ok:
             print(f"  recounted: {show(mine)}\n  reported:  {show(reported)}")
-        if note:
-            print(f"  information, not compared: {note}")
     print(f"{len(checks.rows)} quantities recounted, {mismatches} mismatched")
     return 1 if mismatches else 0
 
