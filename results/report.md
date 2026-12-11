@@ -190,13 +190,13 @@ The vote against review and against one new attempt, paired over problems: mean 
 
 First batch, qwen3.5:4b: a first answer plus two `review` rounds read 1756 and wrote 1116 tokens per problem on average (2872 in all), against 443 and 1167 (1610) for three fresh attempts: the calls behind "after 2 rounds" and "majority of 3 fresh" in its own-answers table. Every first-batch `review` chain starts from one of the model's own fresh attempts.
 
-## Larger models (PREDICTIONS.md, addendum 5)
+## Larger models (PREDICTIONS.md, addenda 5 and 7)
 
 Pilot: 24 problems per level (k results per problem), one fresh attempt each. A model's level is the first with at most 20 of 24 right; with none, it is at the ceiling and has no main run.
 
 | Model | Pilot (right of 24 by level; cut-off replies) | Decision |
 |---|---|---|
-| qwen3.5:9b | k=3: 22 of 24; k=4: 19 of 24; review: 5 cut; k=4 at 1600: 23 of 24; k=6 at 1600: 18 of 24; review: 1 cut | level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2 |
+| qwen3.5:9b | k=3: 22 of 24; k=4: 19 of 24; review: 5 cut; k=4 at 1600: 23 of 24; k=6 at 1600: 18 of 24; review: 1 cut | level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2; reopened under higher memory limits (addendum 7) |
 | gemma4:12b | no level complete; 1 reply | not run: its loaded size reached 13 GB (limit 10 GB) 36 s into its pilot, after one reply |
 | claude-haiku-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
 | claude-sonnet-5-5 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
@@ -204,6 +204,19 @@ Pilot: 24 problems per level (k results per problem), one fresh attempt each. A 
 | claude-fable-5-2 | k=3: 24 of 24; k=4: 24 of 24; k=6: 24 of 24; k=8: 24 of 24; k=10: 24 of 24; k=15: 24 of 24; k=20: 24 of 24 | ceiling |
 
 Loaded sizes of the local models are the memory guard's readings of `ollama ps` every 2 s (GB of 10^9 bytes). From 10 GB up it shows whole GB, so a reading of 10.0 covers 9.95 to 10.99 GB.
+
+qwen3.5:9b, main run (addendum 7): the loaded size, read exactly from the server every second with the model unloaded after every request, was at most 8.51 GB by the first reply (limit 11.0 GB) and at most 10.09 GB throughout (limit 12.0 GB).
+
+**qwen3.5:9b** (items-k6.json: 80 of 80 problems complete; cut off: 0 fresh attempts, 1 reviews after a wrong first answer, 1 after a right one).
+
+| Prediction | Small model | Observed | Verdict |
+|---|---|---|---|
+| P9 | 12 of 35 against 22.0 expected | 13 of 35 against 17.7 (p = 0.050) | confirmed |
+| P9 without cut-off reviews (sensitivity) | 12 of 32 against 20.5 expected | 13 of 34 against 17.1 (p = 0.084) | inconclusive |
+| P10 | 20 of 35 = 0.57 [0.40, 0.74]; L = 0.3953 | 21 of 35 = 0.60 [0.42, 0.77] | confirmed |
+| P11, this model (decided pooled) | +0.045 [0.004, 0.086]; 2.28 against 2 calls | -0.006 [-0.056, 0.047]; 2.31 against 2 calls; 1558 against 1460 tokens | |
+
+**P11, pooled over 1 main runs (80 problems): refuted.** Asking again minus answer plus review, -0.006 [-0.056, 0.047].
 
 ## Why a review is weak: two tests (PREDICTIONS.md, addendum 6)
 

@@ -1,0 +1,31 @@
+{
+ "qwen3.5:9b": {
+  "server": {
+   "version": "0.40.21"
+  },
+  "details": {
+   "parent_model": "",
+   "format": "safetensors",
+   "family": "qwen3_5",
+   "families": null,
+   "parameter_size": "9.7B",
+   "quantization_level": "nvfp4",
+   "runner": "mlx"
+  },
+  "parameters": "presence_penalty               1.5\nrepeat_penalty                 1\ntemperature                    1\ntop_k                          20\ntop_p                          0.95\ndraft_num_predict              3\nmin_p                          0",
+  "thinking": {
+   "values": [
+    false,
+    true
+   ],
+   "default": true
+  },
+  "capabilities": [
+   "completion",
+   "vision",
+   "tools",
+   "thinking"
+  ],
+  "modified_at": "2026-12-09T12:29:18.362997643-04:00"
+ }
+}

@@ -2145,7 +2145,7 @@
       "cut": 1
      }
     ],
-    "decision": "level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2",
+    "decision": "level 6, reply limit 1600; not run: in a size check its loaded size peaked at 9.64 GB with the model unloaded after every request (limit 9.5 GB), and passed 10 GB with it unloaded after every 2; reopened under higher memory limits (addendum 7)",
     "replies": 144,
     "size": {
      "first_gb": 7.6,
@@ -2167,6 +2167,12 @@
         "stopped": null
        }
       ]
+     },
+     "main_run": {
+      "unload_after_requests": 1,
+      "first_bytes": 8509365995,
+      "largest_bytes": 10089524694,
+      "stopped": null
      }
     }
    },
@@ -2405,15 +2411,170 @@
     "size": null
    }
   },
-  "main": {},
+  "main": {
+   "qwen3.5:9b": {
+    "problem_set": "items-k6.json",
+    "problems": 80,
+    "complete": 80,
+    "p9": {
+     "problems": 31,
+     "right": [
+      13,
+      35
+     ],
+     "other_right": [
+      74,
+      124
+     ],
+     "expected": 17.6667,
+     "p": 0.0498,
+     "verdict": "confirmed",
+     "without_cut_reviews": {
+      "problems": 30,
+      "right": [
+       13,
+       34
+      ],
+      "other_right": [
+       71,
+       120
+      ],
+      "expected": 17.0667,
+      "p": 0.0836,
+      "verdict": "inconclusive"
+     }
+    },
+    "own_fix": [
+     0.3714,
+     0.2121,
+     0.5526
+    ],
+    "new_right": [
+     0.5357,
+     0.397,
+     0.6852
+    ],
+    "difference": [
+     -0.1643,
+     -0.3472,
+     0.0071
+    ],
+    "tests": {
+     "own_fix_vs_new": {
+      "problems": 31,
+      "right": [
+       13,
+       35
+      ],
+      "other_right": [
+       74,
+       124
+      ],
+      "expected": 17.6667,
+      "p": 0.0498
+     },
+     "own_keep_vs_new": {
+      "problems": 76,
+      "right": [
+       123,
+       125
+      ],
+      "other_right": [
+       240,
+       304
+      ],
+      "expected": 107.6667,
+      "p": 0.0
+     },
+     "round1_vs_new": {
+      "problems": 80,
+      "right": [
+       136,
+       160
+      ],
+      "other_right": [
+       241,
+       320
+      ],
+      "expected": 125.6667,
+      "p": 0.0054
+     },
+     "own_fix_by_wording": {
+      "passes_over": {
+       "problems": 5,
+       "own_fixed": [
+        3,
+        5
+       ],
+       "new_right": 0.85
+      },
+      "other": {
+       "problems": 26,
+       "own_fixed": [
+        10,
+        30
+       ],
+       "new_right": 0.4833
+      }
+     }
+    },
+    "p10": {
+     "same": [
+      21,
+      35
+     ],
+     "share": [
+      0.6,
+      0.4194,
+      0.7667
+     ],
+     "verdict": "confirmed"
+    },
+    "p11": {
+     "ask_again": [
+      0.8442,
+      0.7777,
+      0.9037
+     ],
+     "review": [
+      0.85,
+      0.7812,
+      0.9062
+     ],
+     "difference": [
+      -0.0058,
+      -0.0558,
+      0.0469
+     ],
+     "calls": [
+      2.3067,
+      2
+     ],
+     "tokens": [
+      1558.4,
+      1460.5
+     ]
+    },
+    "cut_off": {
+     "fresh": 0,
+     "review_after_wrong": 1,
+     "review_after_right": 1
+    },
+    "wrong_kinds": {
+     "setup_error": 14,
+     "other": 100,
+     "no_answer": 0
+    }
+   }
+  },
   "p11_pooled": {
    "difference": [
-    null,
-    null,
-    null
+    -0.0058,
+    -0.0558,
+    0.0469
    ],
-   "problems": 0,
-   "verdict": "not tested"
+   "problems": 80,
+   "verdict": "refuted"
   }
  },
  "weak_review": {

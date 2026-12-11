@@ -22,6 +22,12 @@
       "stopped": null
      }
     ]
+   },
+   "main_run": {
+    "unload_after_requests": 1,
+    "first_bytes": 8509365995,
+    "largest_bytes": 10089524694,
+    "stopped": null
    }
   },
   "gemma4:12b": {
