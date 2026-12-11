@@ -3018,5 +3018,330 @@
     ]
    }
   }
+ },
+ "fresh_review": {
+  "replay": {
+   "conversations": [
+    35,
+    35
+   ],
+   "parts": {
+    "i": {
+     "replies": 35,
+     "same": 1,
+     "first_difference": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       4,
+       1
+      ],
+      [
+       12,
+       3
+      ],
+      [
+       13,
+       2
+      ],
+      [
+       25,
+       11
+      ],
+      [
+       27,
+       10
+      ],
+      [
+       33,
+       16
+      ],
+      [
+       36,
+       17
+      ],
+      [
+       48,
+       21
+      ],
+      [
+       54,
+       23
+      ],
+      [
+       55,
+       23
+      ],
+      [
+       56,
+       11
+      ],
+      [
+       62,
+       19
+      ],
+      [
+       65,
+       35
+      ],
+      [
+       71,
+       28
+      ],
+      [
+       92,
+       44
+      ],
+      [
+       99,
+       41
+      ],
+      [
+       108,
+       48
+      ],
+      [
+       133,
+       45
+      ],
+      [
+       148,
+       62
+      ],
+      [
+       153,
+       42
+      ],
+      [
+       158,
+       73
+      ],
+      [
+       161,
+       66
+      ],
+      [
+       263,
+       87
+      ],
+      [
+       264,
+       129
+      ],
+      [
+       291,
+       115
+      ],
+      [
+       292,
+       100
+      ],
+      [
+       318,
+       112
+      ],
+      [
+       350,
+       151
+      ],
+      [
+       422,
+       165
+      ]
+     ],
+     "right": 16,
+     "stored_right": 12
+    },
+    "ii": {
+     "replies": 35,
+     "same": 35,
+     "first_difference": [],
+     "right": 20,
+     "stored_right": 21
+    },
+    "ii_vs_iii": {
+     "replies": 35,
+     "same": 35,
+     "first_difference": [],
+     "right": 20,
+     "stored_right": 21
+    },
+    "iii": {
+     "replies": 35,
+     "same": 35,
+     "first_difference": [],
+     "right": 21,
+     "stored_right": 21
+    }
+   },
+   "reading": {
+    "complete": true,
+    "need": 32,
+    "low": 17,
+    "limit_same": true,
+    "sessions_alike": true,
+    "second_batch": "same outcome",
+    "decide": true,
+    "pool": false
+   }
+  },
+  "two_by_two": {
+   "problems": [
+    32,
+    32
+   ],
+   "p15": {
+    "value": [
+     0.0234,
+     -0.1133,
+     0.1602
+    ],
+    "verdict": "inconclusive"
+   },
+   "p16": {
+    "value": [
+     -0.1094,
+     -0.2422,
+     0.0234
+    ],
+    "verdict": "inconclusive"
+   },
+   "p17": {
+    "value": [
+     -0.0859,
+     -0.1602,
+     -0.0195
+    ],
+    "verdict": "refuted"
+   },
+   "arms": {
+    "review with": {
+     "replies": 140,
+     "right": 79,
+     "cut": 1,
+     "written_mean": 533.4,
+     "written_median": 444.0,
+     "read_mean": 582.8,
+     "right_per_1000": 1.06
+    },
+    "review without": {
+     "replies": 140,
+     "right": 122,
+     "cut": 3,
+     "written_mean": 1350.9,
+     "written_median": 1224.0,
+     "read_mean": 557.8,
+     "right_per_1000": 0.65
+    },
+    "fresh with": {
+     "replies": 128,
+     "right": 91,
+     "cut": 0,
+     "written_mean": 418.3,
+     "written_median": 396.0,
+     "read_mean": 149.6,
+     "right_per_1000": 1.7
+    },
+    "fresh without": {
+     "replies": 128,
+     "right": 125,
+     "cut": 0,
+     "written_mean": 1057.7,
+     "written_median": 1021.5,
+     "read_mean": 124.6,
+     "right_per_1000": 0.92
+    }
+   },
+   "without_cut": {
+    "p15": [
+     0.0365,
+     -0.1016,
+     0.1758
+    ],
+    "p16": [
+     -0.1016,
+     -0.2344,
+     0.0352
+    ],
+    "p17": [
+     -0.0651,
+     -0.1354,
+     -0.0039
+    ]
+   },
+   "exact": {
+    "p16": {
+     "problems": 32,
+     "right": [
+      21,
+      35
+     ],
+     "other_right": [
+      91,
+      128
+     ],
+     "expected": 23.3333,
+     "p": 0.4129
+    },
+    "p17": {
+     "problems": 32,
+     "right": [
+      32,
+      35
+     ],
+     "other_right": [
+      125,
+      128
+     ],
+     "expected": 33.6667,
+     "p": 0.2524
+    }
+   },
+   "within": {
+    "review": [
+     0.2891,
+     0.2031,
+     0.375
+    ],
+    "fresh": [
+     0.2656,
+     0.1641,
+     0.375
+    ]
+   },
+   "fresh_with_vs_second_batch": {
+    "here": [
+     91,
+     128
+    ],
+    "second_batch": [
+     94,
+     128
+    ],
+    "difference": [
+     -0.0234,
+     -0.1094,
+     0.0703
+    ]
+   }
+  }
  }
 }

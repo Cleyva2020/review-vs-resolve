@@ -273,3 +273,51 @@ Arm (a) did not repeat the second batch. Its requests differ from the second bat
 | the second batch's reviews of the wrong first answers | 35 | 12 | 3 | 417.3 | 330 | 436.0 | 407.6 |
 | test 1, with the system message | 140 | 79 | 1 | 533.4 | 444 | 655.2 | 375.8 |
 | test 1, without the system message | 140 | 122 | 3 | 1350.9 | 1224 | 1333.3 | 1470.4 |
+
+## Fresh attempts under the review's conditions, and a replay (PREDICTIONS.md, addendum 8)
+
+**The second batch's replies are not reproducible token for token but agree in outcome** (part (i): 1 of 35 identical, 16 right against 12). Nothing below pools them with later sessions' replies.
+
+### Test 4: the replay
+
+35 of 35 conversations have all three replayed replies. Each request went to a freshly loaded model.
+
+| Part | reply limit | compared with | agree | right | right before |
+|---|---|---|---|---|---|
+| (i) the second batch's review requests | 1200 | the second batch's replies, exactly | 1 of 35 | 16 | 12 |
+| (ii) test 1's arm (a), seed index 0 | 1200 | test 1's replies, up to the shorter's end | 35 of 35 | 20 | 21 |
+| (ii) again | 1200 | part (iii)'s replies, up to the shorter's end | 35 of 35 | 20 | 21 |
+| (iii) test 1's arm (a), seed index 0 | 3000 | test 1's replies, exactly | 35 of 35 | 21 | 21 |
+
+Where the replies that differ first differ, in characters (about which token):
+- (i) against the second batch: 0 (about 0), 0 (about 0), 0 (about 0), 0 (about 0), 4 (about 1), 4 (about 1), 12 (about 3), 13 (about 2), 25 (about 11), 27 (about 10), 33 (about 16), 36 (about 17), 48 (about 21), 54 (about 23), 55 (about 23), 56 (about 11), 62 (about 19), 65 (about 35), 71 (about 28), 92 (about 44), 99 (about 41), 108 (about 48), 133 (about 45), 148 (about 62), 153 (about 42), 158 (about 73), 161 (about 66), 263 (about 87), 264 (about 129), 291 (about 115), 292 (about 100), 318 (about 112), 350 (about 151), 422 (about 165).
+- (ii) against test 1: none.
+- (ii) against (iii): none.
+- (iii) against test 1: none.
+
+Read by the registered rule (at least 32 of 35 agree): the reply limit does not change what is sampled; test 1's and test 3's sessions compute alike; the second batch's replies: same outcome.
+
+### Test 3: fresh attempts under the review's conditions
+
+32 of 32 problems have all 4 fresh attempts in both arms. Reply limit 3000 tokens in all four arms.
+
+**P15: inconclusive.** (review without - review with) - (fresh without - fresh with) = 0.023 [-0.113, 0.160] (the mean over 32 problems of each problem's share of right replies, with its 95% bootstrap interval over problems).
+
+**P16: inconclusive.** review with - fresh with = -0.109 [-0.242, 0.023] (the mean over 32 problems of each problem's share of right replies, with its 95% bootstrap interval over problems).
+
+**P17: refuted.** review without - fresh without = -0.086 [-0.160, -0.019] (the mean over 32 problems of each problem's share of right replies, with its 95% bootstrap interval over problems).
+
+| Arm | replies | right | cut off | mean tokens written | median | mean tokens read | right per 1,000 tokens written |
+|---|---|---|---|---|---|---|---|
+| review with | 140 | 79 | 1 | 533.4 | 444 | 582.8 | 1.06 |
+| review without | 140 | 122 | 3 | 1350.9 | 1224 | 557.8 | 0.65 |
+| fresh with | 128 | 91 | 0 | 418.3 | 396 | 149.6 | 1.7 |
+| fresh without | 128 | 125 | 0 | 1057.7 | 1022 | 124.6 | 0.92 |
+
+With cut-off replies left out: P15 0.036 [-0.102, 0.176], P16 -0.102 [-0.234, 0.035], P17 -0.065 [-0.135, -0.004].
+
+By the stratified exact test at seed index 0 (the form of P8 and P12: test 1's reply with seed index 0 in each conversation against test 3's fresh attempts in the same arm, the problem as stratum): with the system message, 21 of 35 right, against 23.33 expected (exact p = 0.41); without it, 32 of 35 right, against 33.67 expected (exact p = 0.25).
+
+Within test 3, fresh without - fresh with: 0.266 [0.164, 0.375]; within test 1, review without - review with: 0.289 [0.203, 0.375].
+
+Fresh attempts here are not compared with the second batch's, and the review with the system message is not pooled over its five seed sets: the replay does not allow it.
