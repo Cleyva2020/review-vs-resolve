@@ -3,6 +3,25 @@
 **After a model answers, is it better to ask it to review its answer, or to start a new chat and
 ask the same question again?**
 
+**Abstract.** After a model answers a question there are two ways to spend one more call: show it
+its answer and ask for a review, or ask the question again in a new conversation that never sees
+the first answer. The first reply is drawn conditional on the answer; the second is an independent
+draw. On probability word problems with one exact answer, a small local model (`qwen3.5:4b`) was
+right on 0.84 of first attempts, on 0.87 after one review and on 0.82 of new attempts, so as a
+single extra call neither clearly wins (+0.05 [−0.01, +0.10]). They differ in what they can tell
+you. A review mostly hands the first answer back: 179 of 185 right answers stayed right, and 20 of
+35 wrong ones came back as the same wrong number, so after a wrong first answer a review ended
+right 0.34 of the time where a new attempt was right 0.71 of the time. Independent attempts can be
+compared: two agree 0.72 of the time, an agreed answer is right 0.97 of the time, and asking a
+third time only when two disagree ends right 0.91 of the time at 2.28 calls. A larger local model
+(`qwen3.5:9b`) hands wrong answers back as often (21 of 35), though there the third-attempt rule
+did not beat an answer plus one review. The pull toward the first answer is weaker when the model
+has room to reason, and it does not go away: without the instruction to be concise, a review of a
+wrong answer ended right 0.87 of the time and a fresh attempt at the same problems 0.98 of the
+time (−0.086 [−0.160, −0.019]). An answer in the context is not neutral evidence to the model that
+wrote it. Asking it to review critically did not make the second look independent; leaving the
+answer out of the context did.
+
 Asking again means a new conversation with the same original prompt. The model never sees its
 first answer. Reviewing means one more message in the same conversation: "Review your reasoning
 critically and give an improved final answer."
@@ -12,9 +31,10 @@ or wrong without a judge.
 
 ## Finding
 
-The registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new problems, one small
-model (`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the first two
-answers. New attempts are fresh attempts 2 to 5.
+The main registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new problems, one
+small model (`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the
+first two answers. New attempts are fresh attempts 2 to 5. Two later registered tests, on a larger
+model and under equal conditions, have a bullet each.
 
 - **As one more call, neither clearly beats the other.** After one review 191 of 220 answers were
   right (0.87). The first answers were right 185 times (0.84), and new attempts at the same
@@ -34,6 +54,25 @@ answers. New attempts are fresh attempts 2 to 5.
   2.28 calls. That beats a single attempt by +0.09 (p < 0.001). Against an answer plus one review
   it is +0.044 [+0.004, +0.086] over all attempts and +0.039 [−0.017, +0.094] over attempts no
   review saw: not established.
+- **A larger model hands wrong answers back as often (registered, addendum 7).** On `qwen3.5:9b`
+  (80 problems), review handed a wrong first answer back in 21 of 35 cases, 0.60 [0.42, 0.77]
+  (P10, confirmed), against 20 of 35 on `qwen3.5:4b`. After a wrong first answer it ended right
+  in 13 of 35 cases, against 17.7 expected from new attempts, exact p = 0.0498: P9 confirmed only
+  at the edge, and inconclusive with the one cut-off review of a wrong answer left out
+  (p = 0.084). Asking twice, and a third time only on disagreement, minus an answer plus one
+  review is −0.006 [−0.056, +0.047] at 2.31 against 2 calls (P11, refuted). So the gain in the
+  bullet above, not established on `qwen3.5:4b`, did not appear on the larger model either.
+  Details [below](#after-the-second-batch).
+- **Under equal conditions a review still does worse than a fresh attempt (registered, addenda 6
+  and 8).** On `qwen3.5:4b`, each of the second batch's 35 reviews of a wrong first answer was
+  sent again four times, and each of their 32 problems got four fresh attempts, all at a reply
+  limit of 3000 tokens, with and without the system message that asks for concise working. A
+  review ended right in 79 of 140 replies with it and 122 of 140 without it; fresh attempts at
+  the same problems in 91 of 128 and 125 of 128. Without the system message, review minus a
+  fresh attempt is −0.086 [−0.160, −0.019] (P17, refuted: the registration expected the review
+  slightly ahead). The instruction to be concise lowers both a review and a fresh attempt, and
+  without it the handed-back wrong answers fall from 58 of 140 to 14 of 140, but the review stays
+  behind. Details [below](#after-the-second-batch).
 - **A review writes about as much as a new attempt but reads four times as much.** After a
   first answer, each is one more call. A review read 595 tokens and wrote 391 on average; a new
   attempt read 149 and wrote 402.
@@ -50,12 +89,11 @@ For this model a review is safe but weak: it returns the first answer, right or 
 often than it changes it. What a second call can add is independence. A fresh attempt that agrees
 with the first is strong evidence, and one that disagrees shows where a third is worth its cost.
 
-This is one small model, one kind of problem, one review wording and one round. The test on
-larger models (PREDICTIONS.md, addenda 5 and 7) has one main run, on `qwen3.5:9b`, described
-[below](#after-the-second-batch); on that model, asking again with a third attempt on
-disagreement did not beat an answer plus one review. The four Claude models were right on 23 or
-24 of 24 problems at every level tried, so the test has no room on them, and `gemma4:12b` went
-over the memory limit set for the machine and was not run.
+The finding rests on two small local models, one kind of problem, one review wording and one
+round. In the
+larger-model test (PREDICTIONS.md, addenda 5 and 7) only `qwen3.5:9b` had a main run. The four
+Claude models were right on 23 or 24 of 24 problems at every level tried, so the test has no room
+on them, and `gemma4:12b` went over the memory limit set for the machine and was not run.
 
 ## After the second batch
 
@@ -249,13 +287,22 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 - **Templates give away the hard step.** They write out the correct likelihoods first, and 23 of
   the 41 wrong fresh answers apply Bayes' rule to wrongly set-up likelihoods (3 match a seeded
   misconception); 17 of the 40 template slips also move the answer the wrong way from the base rate.
-- **Incomplete runs.** `qwen3.5:9b` was dropped after the pilot because it solved every pilot
-  problem, and `gemma4:12b` was stopped when the model server ran out of memory. Samples are below
+- **Behaviour, not mechanism.** The runs record replies, not activations. They show that a wrong
+  worked answer in the context lowers the chance of a right final answer below that of a fresh
+  attempt at the same problem; they do not show how. Two readings fit: the model defers to the
+  answer it sees, or it repeats the reasoning that produced it. Test 2 of addendum 6 leans toward
+  the second for this model, since a review fixes the model's usual kind of error in a solution
+  it did not write (0.38) about as rarely as it fixes the model's own wrong answers (0.34), and a
+  planted arithmetic slip in the same solutions far more often (0.83). Separating the two needs a model
+  whose activations can be read.
+- **Incomplete runs.** In the first batch, `qwen3.5:9b` was dropped after the pilot because it
+  solved every pilot problem (it had a main run later, at the level its own pilot chose, under addendum 7), and
+  `gemma4:12b` was stopped when the model server ran out of memory. Samples are below
   the registered floors, and `restart` was not run (PREDICTIONS.md, addenda 1 and 3).
 - **Protocol.** A reply without an answer tag counts as wrong, even if cut off after reaching the
   answer. Pilot problem `s1-017` is the same as main problem `s20261209-033`. The transcripts have
   no timestamps, so the order of registration and runs rests on commit times.
-- **Scope and statistics.** Two small models with thinking off, one task family; per-problem rates
+- **Scope and statistics.** Small local models with thinking off, one task family; per-problem rates
   are mostly noise, so P3a has little power; no correction for multiple comparisons. The gain
   against new attempts, [−0.06, +0.08], rules out a gain above about +0.08 but not a smaller one.
   The permutation p-values behind P3a now count shuffles that tie the observed variance as at
