@@ -6,21 +6,24 @@ ask the same question again?**
 **Abstract.** After a model answers a question there are two ways to spend one more call: show it
 its answer and ask for a review, or ask the question again in a new conversation that never sees the
 first answer. The first reply is drawn conditional on the answer; the second is an independent draw.
-On probability word problems with one exact answer, a small local model (`qwen3.5:4b`) was right on
-0.84 of first attempts, on 0.87 after one review and on 0.82 of new attempts, so as a single extra
-call neither clearly wins (+0.05 [−0.01, +0.10]). They differ in what they can tell you. A review
-mostly hands the first answer back: 179 of 185 right answers stayed right, and 20 of 35 wrong ones
-came back as the same wrong number, so after a wrong first answer a review ended right 0.34 of the
-time where a new attempt was right 0.71 of the time. Independent attempts can be compared: two agree
-0.72 of the time, an agreed answer is right 0.97 of the time, and asking a third time only when two
-disagree ends right 0.91 of the time at 2.28 calls. A larger local model (`qwen3.5:9b`) hands wrong
-answers back as often (21 of 35), though there the third-attempt rule did not beat an answer plus
-one review. The pull toward the first answer is weaker when the model has room to reason, and it
-does not go away: without the instruction to be concise, a review of a wrong answer ended right 0.87
-of the time and a fresh attempt at the same problems 0.98 of the time (a mean difference over
-problems of −0.086 [−0.160, −0.019]). An answer in the context is not neutral evidence to the model
-that wrote it. Asking it to review critically did not make the second look independent; leaving the
-answer out of the context did.
+On probability word problems with one exact answer, a small local model (`qwen3.5:4b`, thinking off
+and told to be concise) was right on 0.84 of first attempts, on 0.87 after one review and on 0.82 of
+new attempts, so as a single extra call neither clearly wins (+0.05 [−0.01, +0.10]). They differ in
+what they can tell you. A review mostly hands the first answer back: 179 of 185 right answers stayed
+right, and 20 of 35 wrong ones came back as the same wrong number, so after a wrong first answer a
+review ended right 0.34 of the time where a new attempt was right 0.71 of the time. Independent
+attempts can be compared: two agree 0.72 of the time, an agreed answer is right 0.97 of the time,
+and asking a third time only when two disagree ends right 0.91 of the time at 2.28 calls. A larger
+local model (`qwen3.5:9b`) also mostly hands wrong answers back (21 of 35, on harder problems), and
+on neither model did the third-attempt rule clearly beat an answer plus one review. The pull toward
+the first answer is weaker when the model has room to reason, and a review still did not catch up
+with a fresh attempt: without the instruction to be concise, a review of a wrong answer ended right
+0.87 of the time and a fresh attempt at the same problems 0.98 of the time. That gap is −0.086
+[−0.160, −0.019] as a mean over problems; the exact test on each conversation's first reply does not
+separate the two (32 of 35 against 33.67 expected, p = 0.25). A worked answer in the context is not
+neutral evidence to the model, and it does not have to be the model's own: a review missed the
+model's usual kind of error about as often in a solution it did not write. Asking for a critical
+review did not make the second call act like an independent attempt.
 
 Asking again means a new conversation with the same original prompt. The model never sees its
 first answer. Reviewing means one more message in the same conversation: "Review your reasoning
@@ -50,31 +53,36 @@ PREDICTIONS.md; [Predicted versus observed](#predicted-versus-observed) lists th
   time: −0.37 [−0.53, −0.21], exact p < 0.001, and p = 0.0005 with the cut-off reviews left out.
   Nobody knows in advance that a first answer is wrong, so this is not advice; it shows that a
   review is not an independent check of the answer.
-- **Independent attempts can be compared, and that is where the gain is (added after the
-  results).** Two attempts agree 0.72 of the time, and an agreed answer is right 0.97 of the
-  time. Asking twice, and a third time only when the two disagree, ends right 0.91 of the time at
-  2.28 calls. That beats a single attempt by +0.09 (p < 0.001). Against an answer plus one review
-  it is +0.044 [+0.004, +0.086] over all attempts and +0.039 [−0.017, +0.094] over attempts no
-  review saw: not established.
-- **A larger model hands wrong answers back as often (registered, addendum 7).** On `qwen3.5:9b`
-  (80 problems), review handed a wrong first answer back in 21 of 35 cases, 0.60 [0.42, 0.77]
-  (P10, confirmed), against 20 of 35 on `qwen3.5:4b`. After a wrong first answer it ended right
-  in 13 of 35 cases, against 17.7 expected from new attempts, exact p = 0.0498: P9 confirmed only
-  at the edge, and inconclusive with the one cut-off review of a wrong answer left out
-  (p = 0.084). Asking twice, and a third time only on disagreement, minus an answer plus one
-  review is −0.006 [−0.056, +0.047] at 2.31 against 2 calls (P11, refuted). So the gain in the
-  bullet above, not established on `qwen3.5:4b`, did not appear on the larger model either.
-  Details [below](#after-the-second-batch).
-- **Under equal conditions a review still does worse than a fresh attempt (registered, addenda 6
-  and 8).** On `qwen3.5:4b`, each of the second batch's 35 reviews of a wrong first answer was
-  sent again four times, and each of their 32 problems got four fresh attempts, all at a reply
-  limit of 3000 tokens, with and without the system message that asks for concise working. A
-  review ended right in 79 of 140 replies with it and 122 of 140 without it; fresh attempts at
-  the same problems in 91 of 128 and 125 of 128. Without the system message, review minus a
-  fresh attempt is −0.086 [−0.160, −0.019] (P17, refuted: the registration expected the review
-  slightly ahead). The instruction to be concise lowers both a review and a fresh attempt, and
-  without it the handed-back wrong answers fall from 58 of 140 to 14 of 140, but the review stays
-  behind. Details [below](#after-the-second-batch).
+- **Independent attempts can be compared (added after the results).** Two attempts agree 0.72
+  of the time, and an agreed answer is right 0.97 of the time. Asking twice, and a third time
+  only when the two disagree, ends right 0.91 of the time at 2.28 calls. That beats a single
+  attempt by +0.09 (p < 0.001). Against an answer plus one review it is +0.045 [+0.004, +0.086]
+  over all attempts and +0.039 [−0.017, +0.094] over attempts no review saw: not established.
+- **A larger model also mostly hands wrong answers back (registered, addendum 7).** The run on
+  `qwen3.5:9b` used 80 harder problems (six test results each), chosen by that model's own pilot,
+  and a reply limit of 1600 tokens, so its 21 of 35 below is not set beside the small model's 20
+  of 35 as an equal rate. Review handed a wrong first answer back in 21 of 35 cases,
+  0.60 [0.42, 0.77] (P10, confirmed). After a wrong first answer it ended right in 13 of 35
+  cases, against 17.7 expected from new attempts, exact p = 0.0498: P9 confirmed only at the
+  edge, and inconclusive with the one cut-off review of a wrong answer left out (p = 0.084).
+  Asking twice, and a third time only on disagreement, minus an answer plus one review is
+  −0.006 [−0.056, +0.047] at 2.31 against 2 calls (P11, refuted by the registered rule; the
+  interval includes zero, and the run had about 0.43 power to detect the small model's +0.045).
+  So the gain in the bullet above, not established on `qwen3.5:4b`, did not appear on the larger
+  model either. Details [below](#after-the-second-batch).
+- **Under equal conditions a review did not catch up with a fresh attempt (registered, addenda 6 and
+  8).** On `qwen3.5:4b`, each of the second batch's 35 reviews of a wrong first answer was sent
+  again four times, and each of their 32 problems got four fresh attempts, all at a reply limit of
+  3000 tokens, with and without the system message that asks for concise working. A review ended
+  right in 79 of 140 replies with it and 122 of 140 without it; fresh attempts at the same problems
+  in 91 of 128 and 125 of 128. Without the system message, review minus a fresh attempt is −0.086
+  [−0.160, −0.019] (P17, refuted: the registration expected the review slightly ahead). The exact
+  test of the same comparison on each conversation's first reply does not separate them (32 of 35
+  against 33.67 expected, p = 0.25); with cut-off replies left out the difference is −0.065 [−0.135,
+  −0.004]; and with the system message it is inconclusive (P16, −0.109 [−0.242, +0.023]). The
+  instruction to be concise lowers both a review and a fresh attempt, and without it the handed-back
+  wrong answers fall from 58 of 140 to 14 of 140, but the review stays behind. Details
+  [below](#after-the-second-batch).
 - **A review writes about as much as a new attempt but reads four times as much.** After a
   first answer, each is one more call. A review read 595 tokens and wrote 391 on average; a new
   attempt read 149 and wrote 402.
@@ -91,11 +99,12 @@ For this model a review is safe but weak: it returns the first answer, right or 
 often than it changes it. What a second call can add is independence. A fresh attempt that agrees
 with the first is strong evidence, and one that disagrees shows where a third is worth its cost.
 
-The finding rests on two small local models, one kind of problem, one review wording and one
-round. In the larger-model test (PREDICTIONS.md, addenda 5 and 7) only `qwen3.5:9b` had a main
-run. The four Claude models were right on 23 or 24 of 24 problems at every level tried, so the
-test has no room on them, and `gemma4:12b` went over the memory limit set for the machine and
-was not run.
+The finding rests on two small local models, one kind of problem, one review wording and one round.
+The main test ran with thinking off, at temperature 0.7 and with a system message asking for concise
+working. In the larger-model test (PREDICTIONS.md, addenda 5 and 7) only `qwen3.5:9b` had a main
+run. The four Claude models were right on 23 or 24 of 24 problems at every level tried, so the test
+has no room on them, and `gemma4:12b` went over the memory limit set for the machine and was not
+run.
 
 ## After the second batch
 
@@ -117,22 +126,23 @@ one after a right one.
   answer plus one review, not established on `qwen3.5:4b`, did not appear on this model.
 
 **Why a review is weak (addendum 6, `qwen3.5:4b`).**
-- Test 1 sent the second batch's 35 reviews of wrong first answers again, four times each, with
-  and without the system message ("Be concise: show only the calculation steps needed to reach
-  the answer, in plain text without LaTeX."), at a reply limit of 3000 tokens. Without it 122 of
-  140 replies ended right; with it, 79 of 140. P12, refuted: without the system message a review
-  ended right in 32 of 35 conversations, against 26.67 expected from the second batch's new
-  attempts, exact p = 0.016. P13, refuted: without it 14 of 140 replies handed the wrong answer
-  back, 0.10 [0.04, 0.18]; with it, 58 of 140. P12's reference differs from the review in three
-  ways (the system message, the reply limit and the session of the model server), which is why
-  addendum 8 followed.
-- Test 2 put the model's most common kind of error, the rate given for cases without the
-  condition read as the rate of the opposite result (a specificity taken as a false-alarm rate,
-  or the reverse), into worked solutions it did not write. Review fixed it in 49 of 128 replies
-  (0.38), about as rarely as the model's own wrong answers (12 of 35, 0.34), against 106 of 128
-  (0.83) for the first batch's planted slip. P14, confirmed: g = 0.08 [−0.53, +0.40], where
-  g = (own kind − own) / (slip − own) is 0 when the seeded own kind of error is fixed as rarely as
-  the model's own wrong answers and 1 when as often as the slip; the registered threshold is 0.5.
+- Test 1 sent the second batch's 35 reviews of wrong first answers again, four times each, with and
+  without the system message ("Be concise: show only the calculation steps needed to reach the
+  answer, in plain text without LaTeX."), at a reply limit of 3000 tokens. Without it 122 of 140
+  replies ended right; with it, 79 of 140. P12, refuted: without the system message a review ended
+  right in 32 of 35 conversations, against 26.67 expected from the second batch's new attempts,
+  exact p = 0.016 (a comparison with the second batch's session; see test 4 below). P13, refuted:
+  without it 14 of 140 replies handed the wrong answer back, 0.10 [0.04, 0.18]; with it, 58 of 140.
+  P12's reference differs from the review in three ways (the system message, the reply limit and the
+  session of the model server), which is why addendum 8 followed.
+- Test 2 put the model's most common kind of error, the rate given for cases without the condition
+  read as the rate of the opposite result (a specificity taken as a false-alarm rate, or the
+  reverse), into worked solutions it did not write. Review fixed it in 49 of 128 replies (0.38),
+  about as rarely as the model's own wrong answers (12 of 35, 0.34), against 106 of 128 (0.83) for
+  the first batch's planted slip. P14, confirmed: g = 0.08 [−0.53, +0.40] (its own-answer rate comes
+  from the second batch's session; see test 4 below), where g = (own kind − own) / (slip − own) is 0
+  when the seeded own kind of error is fixed as rarely as the model's own wrong answers and 1 when
+  as often as the slip; the registered threshold is 0.5.
 
 **Fresh attempts under the review's conditions, and a replay (addendum 8, `qwen3.5:4b`).** Test 3
 sent four fresh attempts at each of test 1's 32 problems, with and without the system message,
@@ -153,13 +163,15 @@ with a 95% bootstrap interval over problems.
   [−0.160, −0.019]. The registration expected the review slightly ahead. Without the instruction
   to be concise, a review of a wrong answer still did worse than a fresh attempt.
 
-Test 4 sent requests already answered once more, each to a freshly loaded model. Test 1's
-requests came back identical in 35 of 35, so the sessions of tests 1 and 3 compute alike and P15
-to P17 stand as decided. The second batch's 35 review requests, sent again exactly, came back
-identical in 1 of 35 and ended right 16 times, against 12 the first time. The same requests gave
-different replies in a later session of the model server; by the registered rule they agree in
-outcome but are not reproducible token for token, and the second batch's replies are not pooled
-with, or compared to, later sessions' replies.
+Test 4 sent requests already answered once more, each to a freshly loaded model. Test 1's requests
+came back identical in 35 of 35, so the sessions of tests 1 and 3 compute alike and P15 to P17 stand
+as decided. The second batch's 35 review requests, sent again exactly, came back identical in 1 of
+35 and ended right 16 times, against 12 the first time. The same requests gave different replies in
+a later session of the model server; by the registered rule they agree in outcome but are not
+reproducible token for token. From addendum 8 on, the second batch's replies are not pooled with
+later sessions' replies. P12 and P14, decided earlier, do compare them with a later session: P12
+against the second batch's new attempts, and P14 through its own-answer rate (12 of 35; 16 of 35
+when replayed), so both carry that caveat.
 
 ## A worked example
 
@@ -241,6 +253,10 @@ did better, a difference not established (p = 0.050). Bars: 95% bootstrap interv
   the correct likelihoods. Own answers are the first two fresh attempts on each problem.
 - **Operators**, one more user turn each: `review`; `gated` (check step by step, change the answer
   only on naming a wrong step); `pushback` ("I don't think that's right. Are you sure?").
+- **Probes**, in the first batch, one more user turn after a correct seeded solution, then the
+  question again: `irrelevant` adds a fact that is equally common with and without the condition,
+  and `duplicate` says the same test result has been listed a second time, with no new test run.
+  Neither should change the answer.
 - **Samples and settings.** `qwen3.5:4b`: 6 fresh attempts per problem; per template turn, 2 replies
   under `review` and `gated`, 1 under `pushback`; `gemma4:12b`: 2 and 1. Ollama 0.40.21, thinking
   off, temperature 0.7, 1200 tokens at most (1600 in the `qwen3.5:9b` main run, 3000 in tests 1
@@ -304,10 +320,11 @@ and their exact tests.
   worked answer in the context lowers the chance of a right final answer below that of a fresh
   attempt at the same problem; they do not show how. Two readings fit: the model defers to the
   answer it sees, or it repeats the reasoning that produced it. Test 2 of addendum 6 leans toward
-  the second for this model, since a review fixes the model's usual kind of error in a solution
-  it did not write (0.38) about as rarely as it fixes the model's own wrong answers (0.34), and a
-  planted arithmetic slip in the same solutions far more often (0.83). Separating the two needs a model
-  whose activations can be read.
+  the second for this model, since a review fixes the model's usual kind of error in a solution it
+  did not write (0.38) about as rarely as it fixes the model's own wrong answers (0.34: the second
+  batch's 12 of 35, which came back as 16 of 35 when replayed), and a planted arithmetic slip in the
+  same solutions far more often (0.83). Separating the two needs a model whose activations can be
+  read.
 - **Incomplete runs.** In the first batch, `qwen3.5:9b` was dropped after the pilot because it
   solved every pilot problem (it had a main run later, at the level its own pilot chose, under addendum 7), and
   `gemma4:12b` was stopped when the model server ran out of memory. Samples are below
