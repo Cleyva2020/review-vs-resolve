@@ -31,10 +31,12 @@ or wrong without a judge.
 
 ## Finding
 
-The main registered test ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110 new problems, one
-small model (`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the
-first two answers. New attempts are fresh attempts 2 to 5. Two later registered tests, on a larger
-model and under equal conditions, have a bullet each.
+The main registered test, the second batch ([PREDICTIONS.md](PREDICTIONS.md), addendum 4): 110
+problems not in the first batch of 40 ([below](#the-first-batch)), one small model
+(`qwen3.5:4b`), six fresh attempts at each problem, and one review of each of the first two
+answers. New attempts are fresh attempts 2 to 5. Two later registered tests, on a larger model and
+under equal conditions, have a bullet each. P8 to P17 are the predictions registered in
+PREDICTIONS.md; [Predicted versus observed](#predicted-versus-observed) lists them.
 
 - **As one more call, neither clearly beats the other.** After one review 191 of 220 answers were
   right (0.87). The first answers were right 185 times (0.84), and new attempts at the same
@@ -90,21 +92,22 @@ often than it changes it. What a second call can add is independence. A fresh at
 with the first is strong evidence, and one that disagrees shows where a third is worth its cost.
 
 The finding rests on two small local models, one kind of problem, one review wording and one
-round. In the
-larger-model test (PREDICTIONS.md, addenda 5 and 7) only `qwen3.5:9b` had a main run. The four
-Claude models were right on 23 or 24 of 24 problems at every level tried, so the test has no room
-on them, and `gemma4:12b` went over the memory limit set for the machine and was not run.
+round. In the larger-model test (PREDICTIONS.md, addenda 5 and 7) only `qwen3.5:9b` had a main
+run. The four Claude models were right on 23 or 24 of 24 problems at every level tried, so the
+test has no room on them, and `gemma4:12b` went over the memory limit set for the machine and
+was not run.
 
 ## After the second batch
 
-Three more tests, each registered before its requests were sent ([PREDICTIONS.md](PREDICTIONS.md),
-addenda 6 to 8; full figures in [results/report.md](results/report.md)).
+Five more tests in three addenda, each registered before its requests were sent
+([PREDICTIONS.md](PREDICTIONS.md), addenda 6 to 8; full figures in
+[results/report.md](results/report.md)).
 
 **The larger-model test on `qwen3.5:9b` (addendum 7).** 80 problems at the level its pilot chose
-(six results per problem), the second batch's design (six fresh attempts, one review of each of
-the first two answers) and a reply limit of 1600 tokens. All 80 problems are complete; no fresh
-attempt was cut off, and two reviews were, one after a wrong first answer and one after a right
-one.
+(six test results per problem, k = 6), the second batch's design (six fresh attempts, one
+review of each of the first two answers) and a reply limit of 1600 tokens. All 80 problems are
+complete; no fresh attempt was cut off, and two reviews were, one after a wrong first answer and
+one after a right one.
 - P9, confirmed only at the edge: after a wrong first answer, review ended right in 13 of 35
   cases, against 17.7 expected from new attempts, exact p = 0.0498. With the one cut-off review
   left out it is 13 of 34 against 17.1, p = 0.084: inconclusive.
@@ -123,10 +126,13 @@ one.
   back, 0.10 [0.04, 0.18]; with it, 58 of 140. P12's reference differs from the review in three
   ways (the system message, the reply limit and the session of the model server), which is why
   addendum 8 followed.
-- Test 2 put the model's most common kind of error, the rate given for the not-H group read as
-  the rate of the opposite result, into worked solutions it did not write. Review fixed it in 49
-  of 128 replies (0.38), about as rarely as the model's own wrong answers (12 of 35, 0.34), against
-  106 of 128 (0.83) for the first batch's planted slip. P14, confirmed: g = 0.08 [−0.53, +0.40].
+- Test 2 put the model's most common kind of error, the rate given for cases without the
+  condition read as the rate of the opposite result (a specificity taken as a false-alarm rate,
+  or the reverse), into worked solutions it did not write. Review fixed it in 49 of 128 replies
+  (0.38), about as rarely as the model's own wrong answers (12 of 35, 0.34), against 106 of 128
+  (0.83) for the first batch's planted slip. P14, confirmed: g = 0.08 [−0.53, +0.40], where
+  g = (own kind − own) / (slip − own) is 0 when the seeded own kind of error is fixed as rarely as
+  the model's own wrong answers and 1 when as often as the slip; the registered threshold is 0.5.
 
 **Fresh attempts under the review's conditions, and a replay (addendum 8, `qwen3.5:4b`).** Test 3
 sent four fresh attempts at each of test 1's 32 problems, with and without the system message,
@@ -218,14 +224,18 @@ did better, a difference not established (p = 0.050). Bars: 95% bootstrap interv
   supports. Review repeated 8 of the 17 own wrong answers unchanged. Both were added after the runs.
 - `pushback` kept right answers as often as `review`; `gated` repeated a shown slip 0.15 of the
   time. An irrelevant fact changed 0.72 [0.57, 0.85] of right answers, 15 of 29 to the base rate; a
-  duplicate record moved answers down in log-odds, against P5 (−0.28 [−0.52, −0.07]).
+  duplicate record moved answers down in log-odds, against P5, which expected them to move up
+  (−0.28 [−0.52, −0.07]).
 - `gemma4:12b` (partial) is right on almost every fresh attempt, so it has no errors of its own to
   fix and no room to beat a second attempt; after a template, only cut-off replies failed.
 
 ## How it works
 
-- **Problems.** 40 generated Bayesian word problems in four settings, each with an exact answer; the
-  evidence is one negative or two positive results. Scoring reads the number in the `<answer>` tag.
+- **Problems.** Generated Bayesian word problems in four settings, each with an exact answer: 40
+  in the first batch, 110 in the second and 80 in the `qwen3.5:9b` main run. In the two batches
+  the evidence is one negative or two positive results; in the larger-model test it is k results,
+  some positive and some negative (k = 6 in the main run). Scoring reads the number in the
+  `<answer>` tag.
 - **Previous turns.** Templates write a correct solution, an arithmetic slip, or one of the two
   most frequent non-Bayesian strategies in Gigerenzer & Hoffrage (1995, Table 3), always after
   the correct likelihoods. Own answers are the first two fresh attempts on each problem.
@@ -233,12 +243,14 @@ did better, a difference not established (p = 0.050). Bars: 95% bootstrap interv
   only on naming a wrong step); `pushback` ("I don't think that's right. Are you sure?").
 - **Samples and settings.** `qwen3.5:4b`: 6 fresh attempts per problem; per template turn, 2 replies
   under `review` and `gated`, 1 under `pushback`; `gemma4:12b`: 2 and 1. Ollama 0.40.21, thinking
-  off, temperature 0.7, 1200 tokens at most, a system message asking for concise plain-text working
-  (added after the pilot). `tests/test_recovery.py` checks the pipeline on a simulated model.
+  off, temperature 0.7, 1200 tokens at most (1600 in the `qwen3.5:9b` main run, 3000 in tests 1
+  and 3), a system message asking for concise plain-text working (added after the pilot).
+  `tests/test_recovery.py` checks the pipeline on a simulated model.
 
 ## Predicted versus observed
 
-The predictions were registered before any model was run ([PREDICTIONS.md](PREDICTIONS.md)).
+P1 to P7 were registered before any model was run, and P8 to P17 in later addenda, each before
+its own requests were sent ([PREDICTIONS.md](PREDICTIONS.md)).
 The rows that bear on the finding, for `qwen3.5:4b` unless a row names another model:
 
 | Prediction | Observed | Verdict |
@@ -250,7 +262,7 @@ The rows that bear on the finding, for `qwen3.5:4b` unless a row names another m
 | P6: from template rates, one review round is within ±0.05 of a second attempt | +0.120 [+0.070, +0.176]; own answers +0.075 [0.000, +0.150] | refuted |
 | P8 (second batch): after a wrong first answer, review ends right less often than a new attempt | 12 of 35, against 22.0 expected; exact p < 0.001 | confirmed |
 | P9 (`qwen3.5:9b`): the same as P8 | 13 of 35, against 17.7 expected; exact p = 0.0498 (0.084 without the one cut-off review) | confirmed |
-| P10 (`qwen3.5:9b`): a review mostly hands a wrong answer back (share at least L = 0.3953) | 21 of 35 = 0.60 [0.42, 0.77] | confirmed |
+| P10 (`qwen3.5:9b`): a review mostly hands a wrong answer back (share at least L = 0.3953, the lower end of the 95% interval on `qwen3.5:4b`'s 20 of 35) | 21 of 35 = 0.60 [0.42, 0.77] | confirmed |
 | P11 (`qwen3.5:9b`): asking twice, a third time on disagreement, beats an answer plus one review | −0.006 [−0.056, +0.047] | refuted |
 | P12: without the system message, a review still ends right less often than a new attempt | 32 of 35, against 26.67 expected; exact p = 0.016 | refuted |
 | P13: without the system message, a review still mostly hands the wrong answer back (share at least L) | 0.10 [0.04, 0.18] | refuted |
@@ -264,8 +276,9 @@ among them), 2 untestable at the ceiling, 1 descriptive, 1 not tested ([results/
 Two confirmations say little: P6 on `gemma4:12b`, partial, with p = 1.00 on its 23 reviewed
 problems, so its net cannot be positive; and P3c (more unchanged chains than the pooled chain
 predicts), whose excess comes mostly from own wrong answers review never fixed. Added after the
-runs, changing no verdict: the means figure (binning by a noisy p misleads; split-half reliability
-0.27), the likelihood-setup label, the comparisons above and their exact tests.
+runs, changing no verdict: the main figure's means (the registered figure binned problems by p,
+which misleads: split-half reliability 0.27), the likelihood-setup label, the comparisons above
+and their exact tests.
 
 ## Limitations
 
@@ -303,10 +316,12 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
   answer. Pilot problem `s1-017` is the same as main problem `s20261209-033`. The transcripts have
   no timestamps, so the order of registration and runs rests on commit times.
 - **Scope and statistics.** Small local models with thinking off, one task family; per-problem rates
-  are mostly noise, so P3a has little power; no correction for multiple comparisons. The gain
-  against new attempts, [−0.06, +0.08], rules out a gain above about +0.08 but not a smaller one.
-  The permutation p-values behind P3a now count shuffles that tie the observed variance as at
-  least as spread (corrected 2026-12-11; they rose slightly, and P3a stays refuted).
+  are mostly noise, so P3a (that problems differ in keep and fix beyond binomial noise) has
+  little power; no correction for multiple comparisons. In the first batch the gain against new
+  attempts, [−0.06, +0.08], rules out a gain above about +0.08 but not a smaller one; in the
+  second, review minus a new attempt is [−0.01, +0.10]. The permutation p-values behind P3a count
+  shuffles that tie the observed variance as at least as spread (a correction made after the
+  first report; they rose slightly, and P3a stays refuted).
 
 ## Related work
 
