@@ -204,11 +204,18 @@ runs, changing no verdict: the means figure (binning by a noisy p misleads; spli
 
 ## Reproduce
 
+Needs Python 3.12 or later and `make`. From a fresh clone:
+
 ```bash
-make test        # lint and tests; no model server needed
+python3 -m venv .venv && .venv/bin/pip install -c constraints.txt -e ".[dev]"
+make test        # lint and tests, about 80 s; no model server needed
 make reproduce   # results/summary.json, results/report.md and figures/ from the transcripts
+make recount     # the registered numbers again, from a second implementation
 make run         # checks the run plan against results/transcripts; sends nothing
 ```
+
+`constraints.txt` pins exact versions; with them `make reproduce` rebuilds the committed report
+and figures byte for byte. To use another interpreter, pass it to make: `make test PY=python`.
 
 `make run` reports the 65 `gemma4:12b` requests that were never sent. That run was stopped and
 will not be run again (PREDICTIONS.md, addendum 3). The Makefile's `send-gemma4-12b` target,
