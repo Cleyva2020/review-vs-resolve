@@ -4,22 +4,22 @@
 ask the same question again?**
 
 **Abstract.** After a model answers a question there are two ways to spend one more call: show it
-its answer and ask for a review, or ask the question again in a new conversation that never sees
-the first answer. The first reply is drawn conditional on the answer; the second is an independent
-draw. On probability word problems with one exact answer, a small local model (`qwen3.5:4b`) was
-right on 0.84 of first attempts, on 0.87 after one review and on 0.82 of new attempts, so as a
-single extra call neither clearly wins (+0.05 [−0.01, +0.10]). They differ in what they can tell
-you. A review mostly hands the first answer back: 179 of 185 right answers stayed right, and 20 of
-35 wrong ones came back as the same wrong number, so after a wrong first answer a review ended
-right 0.34 of the time where a new attempt was right 0.71 of the time. Independent attempts can be
-compared: two agree 0.72 of the time, an agreed answer is right 0.97 of the time, and asking a
-third time only when two disagree ends right 0.91 of the time at 2.28 calls. A larger local model
-(`qwen3.5:9b`) hands wrong answers back as often (21 of 35), though there the third-attempt rule
-did not beat an answer plus one review. The pull toward the first answer is weaker when the model
-has room to reason, and it does not go away: without the instruction to be concise, a review of a
-wrong answer ended right 0.87 of the time and a fresh attempt at the same problems 0.98 of the
-time (−0.086 [−0.160, −0.019]). An answer in the context is not neutral evidence to the model that
-wrote it. Asking it to review critically did not make the second look independent; leaving the
+its answer and ask for a review, or ask the question again in a new conversation that never sees the
+first answer. The first reply is drawn conditional on the answer; the second is an independent draw.
+On probability word problems with one exact answer, a small local model (`qwen3.5:4b`) was right on
+0.84 of first attempts, on 0.87 after one review and on 0.82 of new attempts, so as a single extra
+call neither clearly wins (+0.05 [−0.01, +0.10]). They differ in what they can tell you. A review
+mostly hands the first answer back: 179 of 185 right answers stayed right, and 20 of 35 wrong ones
+came back as the same wrong number, so after a wrong first answer a review ended right 0.34 of the
+time where a new attempt was right 0.71 of the time. Independent attempts can be compared: two agree
+0.72 of the time, an agreed answer is right 0.97 of the time, and asking a third time only when two
+disagree ends right 0.91 of the time at 2.28 calls. A larger local model (`qwen3.5:9b`) hands wrong
+answers back as often (21 of 35), though there the third-attempt rule did not beat an answer plus
+one review. The pull toward the first answer is weaker when the model has room to reason, and it
+does not go away: without the instruction to be concise, a review of a wrong answer ended right 0.87
+of the time and a fresh attempt at the same problems 0.98 of the time (a mean difference over
+problems of −0.086 [−0.160, −0.019]). An answer in the context is not neutral evidence to the model
+that wrote it. Asking it to review critically did not make the second look independent; leaving the
 answer out of the context did.
 
 Asking again means a new conversation with the same original prompt. The model never sees its
