@@ -395,3 +395,20 @@ not cover loaded model sizes, the first batch's pilot, the figures or the cost t
 
 - Seed the model's own kind of error by breaking one likelihood in its own correct solution
   (addendum 6 seeded it into a template solution).
+
+## Companion repositories
+
+Three small studies of one question: how does what is placed in front of a model, or of a search,
+shift what comes out, and what corrects the shift?
+
+- [library-tax](https://github.com/Cleyva2020/library-tax): a learned library placed in front of a
+  program search. In its control the library cost the searches that did not use it 0.84 bits on
+  average; one set of learned weights gave little of that back, and weights that knew which tasks
+  use the library gave back most of it.
+- review-vs-resolve (this repository): a model's own answer placed in front of it. A review mostly
+  handed the first answer back, right or wrong; a fresh attempt is an independent draw, and two of
+  them can be compared.
+- [skill-vs-harness](https://github.com/Cleyva2020/skill-vs-harness): instructions, or a program's
+  questions, placed in front of a model that reviews a report. With no instructions the main error
+  was the false alarm; a short guide removed nearly all of it for the strongest models, and the
+  program was only as good as its list of claims.
